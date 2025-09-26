@@ -1,0 +1,40 @@
+services:
+  # Base de datos PostgreSQL
+  postgres:
+    image: postgres:15
+    container_name: postgres-manitas
+    environment:
+      POSTGRES_DB: manitas_app
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - manitas-network
+    restart: unless-stopped
+
+  # Aplicación Spring Boot (opcional - descomenta si quieres que se ejecute automáticamente)
+  # app:
+  #   build: .
+  #   container_name: manitas-app
+  #   ports:
+  #     - "8080:8080"
+  #   environment:
+  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/manitas_app
+  #     SPRING_DATASOURCE_USERNAME: postgres
+  #     SPRING_DATASOURCE_PASSWORD: password123
+  #   depends_on:
+  #     - postgres
+  #   networks:
+  #     - manitas-network
+  #   restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  manitas-network:
+    driver: bridge
