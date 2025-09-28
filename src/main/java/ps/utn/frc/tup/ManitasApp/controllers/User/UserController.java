@@ -2,17 +2,32 @@ package ps.utn.frc.tup.ManitasApp.controllers.User;
 
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import ps.utn.frc.tup.ManitasApp.dtos.UserDTO;
+import ps.utn.frc.tup.ManitasApp.services.User.UserService;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping("/api/v1/user")
 @RequiredArgsConstructor
 public class UserController {
 
-    @PostMapping(value = "demo")
-    public String welcome(){
-        return "WELCOME TO USER CONTROLLER";
+    private final UserService userService;
+
+    @GetMapping(value = "{id}")
+    public ResponseEntity<UserDTO> getUser(@PathVariable Integer id)
+    {
+        UserDTO userDTO = userService.getUser(id);
+        if (userDTO==null)
+        {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(userDTO);
+    }
+
+    @PutMapping()
+    public ResponseEntity<UserResponse> updateUser(@RequestBody UserRequest userRequest)
+    {
+        return ResponseEntity.ok(userService.updateUser(userRequest));
     }
 }

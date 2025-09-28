@@ -36,8 +36,8 @@ public class AuthService {
                 .firstname(request.getFirstname())
                 .lastname(request.lastname)
                 .email(request.email)
-                .tel(request.tel)
-                .dni(request.dni)
+                .tel(Integer.parseInt(String.valueOf(request.tel)))
+                .dni(Integer.parseInt(String.valueOf(request.dni)))
                 .password(passwordEncoder.encode( request.getPassword()))
                 .role(Role.USER)
                 .build();

@@ -2,10 +2,25 @@ package ps.utn.frc.tup.ManitasApp.repositories.User;
 
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import ps.utn.frc.tup.ManitasApp.models.User;
 
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findByUsername(String username);
+
+    @Modifying()
+    @Query("update User u set u.username=:username, u.firstname=:firstname, u.lastname=:lastname, u.email=:email, u.tel=:tel, u.dni=:dni where u.id = :id")
+    void updateUser(@Param(value = "id") Integer id,
+                    @Param(value = "username") String username,
+                    @Param(value = "firstname") String firstname,
+                    @Param(value = "lastname") String lastname ,
+                    @Param(value = "email") String email,
+                    @Param(value = "tel") int tel,
+                    @Param(value = "dni") int dni
+    );
+
 }
