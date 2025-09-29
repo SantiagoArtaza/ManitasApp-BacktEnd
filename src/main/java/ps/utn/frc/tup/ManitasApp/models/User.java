@@ -34,7 +34,7 @@ public class User implements UserDetails {
     @Column(nullable = false)
     String email;
 
-    int tel;
+    Integer tel;
 
     int dni;
 

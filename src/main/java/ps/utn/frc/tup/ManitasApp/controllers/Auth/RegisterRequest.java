@@ -14,7 +14,7 @@ public class RegisterRequest {
     String firstname;
     String lastname;
     String email;
-    int tel;
+    Integer tel;
     int dni;
     String password;
 }

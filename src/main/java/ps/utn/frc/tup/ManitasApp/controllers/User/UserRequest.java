@@ -15,6 +15,6 @@ public class UserRequest {
     String firstname;
     String lastname;
     String email;
-    int tel;
+    Integer tel;
     int dni;
 }

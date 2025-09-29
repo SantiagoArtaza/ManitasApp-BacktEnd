@@ -10,6 +10,7 @@ import ps.utn.frc.tup.ManitasApp.services.User.UserService;
 @RestController
 @RequestMapping("/api/v1/user")
 @RequiredArgsConstructor
+@CrossOrigin(origins = "http://localhost:4200") // Opcional para CORS
 public class UserController {
 
     private final UserService userService;
@@ -28,6 +29,7 @@ public class UserController {
     @PutMapping()
     public ResponseEntity<UserResponse> updateUser(@RequestBody UserRequest userRequest)
     {
+        System.out.println(userRequest);
         return ResponseEntity.ok(userService.updateUser(userRequest));
     }
 }
