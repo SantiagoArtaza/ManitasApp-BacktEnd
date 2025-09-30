@@ -24,12 +24,12 @@ public class UserService {
                 .firstname(userRequest.getFirstname())
                 .lastname(userRequest.getLastname())
                 .email(userRequest.getEmail())
-                .tel(userRequest.getTel())
+                .tel(String.valueOf(userRequest.getTel()))
                 .dni(userRequest.getDni())
                 .role(Role.USER)
                 .build();
 
-        userRepository.updateUser(user.getId(),user.getUsername(),user.getFirstname(),user.getLastname(),user.getEmail(),user.getTel(),user.getDni());
+        userRepository.updateUser(user.getId(),user.getUsername(),user.getFirstname(),user.getLastname(),user.getEmail(), user.getTel(),user.getDni());
 
         return new UserResponse("El usuario se registró satisfactoriamente");
     }
@@ -51,5 +51,28 @@ public class UserService {
             return userDTO;
         }
         return null;
+    }
+
+
+    public UserDTO getUserByUsername(String username) {
+
+        User user= userRepository.findByUsername(username).orElse(null);
+
+        if (user!=null)
+        {
+            UserDTO userDTO = UserDTO.builder()
+                    .id(user.getId())
+                    .username(user.getUsername())
+                    .firstname(user.getFirstname())
+                    .lastname(user.getLastname())
+                    .email(user.getEmail())
+                    .tel(user.getTel())
+                    .dni(user.getDni())
+                    .build();
+            return userDTO;
+        }
+        return null;
+
+
     }
 }

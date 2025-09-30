@@ -15,10 +15,21 @@ public class UserController {
 
     private final UserService userService;
 
-    @GetMapping(value = "{id}")
+    @GetMapping(value = "id/{id}")
     public ResponseEntity<UserDTO> getUser(@PathVariable Integer id)
     {
         UserDTO userDTO = userService.getUser(id);
+        if (userDTO==null)
+        {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(userDTO);
+    }
+
+    @GetMapping(value = "username/{username}")
+    public ResponseEntity<UserDTO> getUserByUser(@PathVariable String username)
+    {
+        UserDTO userDTO = userService.getUserByUsername(username);
         if (userDTO==null)
         {
             return ResponseEntity.notFound().build();
