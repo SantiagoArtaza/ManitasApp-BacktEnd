@@ -2,9 +2,11 @@ package ps.utn.frc.tup.ManitasApp.services.User;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import ps.utn.frc.tup.ManitasApp.controllers.User.UserRequest;
 import ps.utn.frc.tup.ManitasApp.controllers.User.UserResponse;
+import ps.utn.frc.tup.ManitasApp.dtos.ChangePasswordRequest;
 import ps.utn.frc.tup.ManitasApp.dtos.UserDTO;
 import ps.utn.frc.tup.ManitasApp.models.Role;
 import ps.utn.frc.tup.ManitasApp.models.User;
@@ -14,6 +16,7 @@ import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
 @RequiredArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public UserResponse updateUser(UserRequest userRequest) {
@@ -77,5 +80,17 @@ public class UserService {
         return null;
 
 
+    }
+
+    public void changePassword(String username, ChangePasswordRequest request) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new RuntimeException("La contraseña actual no es válida");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 }
