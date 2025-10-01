@@ -17,5 +17,6 @@ public class UserDTO {
     String email;
     String tel;
     String photo;
+    String role;
     int dni;
 }

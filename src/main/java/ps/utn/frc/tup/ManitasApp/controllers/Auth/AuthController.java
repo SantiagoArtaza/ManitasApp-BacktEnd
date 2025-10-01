@@ -25,6 +25,7 @@ public class AuthController {
     @PostMapping(value = "register")
     public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request)
     {
+        System.out.println("👉 Datos recibidos: " + request);
         return ResponseEntity.ok(authService.register(request));
     }
 
@@ -33,7 +34,7 @@ public class AuthController {
             @RequestBody ChangePasswordRequest request) {
 
         String username = request.getUsername(); // del JWT
-        userService.changePassword(username, request);
+        userService.changePassword(request);
         return ResponseEntity.ok("Contraseña actualizada correctamente");
     }
 

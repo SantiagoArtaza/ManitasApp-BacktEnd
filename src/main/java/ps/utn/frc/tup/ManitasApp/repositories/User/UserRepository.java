@@ -25,6 +25,7 @@ public interface UserRepository extends JpaRepository<User, Integer> {
                     @Param(value = "dni") int dni,
                     @Param(value = "photo") String photo
 
+
     );
 
 }

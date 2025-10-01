@@ -30,7 +30,7 @@ public class UserService {
                 .tel(String.valueOf(userRequest.getTel()))
                 .dni(userRequest.getDni())
                 .photo(userRequest.getPhoto())
-                .role(Role.USER)
+                .role(Role.valueOf(userRequest.getRole()))
                 .build();
 
         userRepository.updateUser(user.getId(),user.getUsername(),user.getFirstname(),user.getLastname(),user.getEmail(), user.getTel(),user.getDni(), user.getPhoto());
@@ -41,8 +41,7 @@ public class UserService {
     public UserDTO getUser(Integer id) {
         User user= userRepository.findById(id).orElse(null);
 
-        if (user!=null)
-        {
+        if (user!=null) {
             UserDTO userDTO = UserDTO.builder()
                     .id(user.getId())
                     .username(user.getUsername())
@@ -52,6 +51,7 @@ public class UserService {
                     .tel(user.getTel())
                     .dni(user.getDni())
                     .photo(user.getPhoto())
+                    .role(String.valueOf(user.getRole()))
                     .build();
             return userDTO;
         }
@@ -74,6 +74,7 @@ public class UserService {
                     .tel(user.getTel())
                     .dni(user.getDni())
                     .photo(user.getPhoto())
+                    .role(String.valueOf(user.getRole()))
                     .build();
             return userDTO;
         }
@@ -82,8 +83,8 @@ public class UserService {
 
     }
 
-    public void changePassword(String username, ChangePasswordRequest request) {
-        User user = userRepository.findByUsername(username)
+    public void changePassword( ChangePasswordRequest request) {
+        User user = userRepository.findByUsername(request.getUsername())
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {

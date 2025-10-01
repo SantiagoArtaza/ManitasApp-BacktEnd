@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import ps.utn.frc.tup.ManitasApp.models.Role;
 
 @Data
 @Builder
@@ -17,5 +18,6 @@ public class UserRequest {
     String email;
     String tel;
     String photo;
+    String role;
     int dni;
 }

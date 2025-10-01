@@ -29,6 +29,7 @@ public class AuthService {
                 .build();
     }
 
+
     public AuthResponse register(RegisterRequest request) {
         User user = User
                 .builder()
@@ -40,7 +41,7 @@ public class AuthService {
                 .dni(Integer.parseInt(String.valueOf(request.dni)))
                 .password(passwordEncoder.encode( request.getPassword()))
                 .photo(request.getPhoto())
-                .role(Role.USER)
+                .role(Role.valueOf(request.getRole()))
                 .build();
 
         userRepository.save(user);
@@ -50,4 +51,7 @@ public class AuthService {
                 .token(jwtService.getToken(user))
                 .build();
     }
+
+
 }
+
