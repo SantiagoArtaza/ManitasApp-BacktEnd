@@ -15,14 +15,16 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     @Transactional
     @Modifying()
-    @Query("update User u set u.username=:username, u.firstname=:firstname, u.lastname=:lastname, u.email=:email, u.tel=:tel, u.dni=:dni where u.id=:id")
+    @Query("update User u set u.username=:username, u.firstname=:firstname, u.lastname=:lastname, u.email=:email, u.tel=:tel, u.dni=:dni,u.photo=:photo where u.id=:id")
     void updateUser(@Param(value = "id") Integer id,
                     @Param(value = "username") String username,
                     @Param(value = "firstname") String firstname,
                     @Param(value = "lastname") String lastname ,
                     @Param(value = "email") String email,
                     @Param(value = "tel") String tel,
-                    @Param(value = "dni") int dni
+                    @Param(value = "dni") int dni,
+                    @Param(value = "photo") String photo
+
     );
 
 }

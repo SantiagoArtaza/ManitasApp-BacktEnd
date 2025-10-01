@@ -15,6 +15,8 @@ public class RegisterRequest {
     String lastname;
     String email;
     String tel;
+    String photo;
     int dni;
     String password;
+
 }

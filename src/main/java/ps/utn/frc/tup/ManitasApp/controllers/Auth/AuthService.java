@@ -39,6 +39,7 @@ public class AuthService {
                 .tel(String.valueOf(request.tel))
                 .dni(Integer.parseInt(String.valueOf(request.dni)))
                 .password(passwordEncoder.encode( request.getPassword()))
+                .photo(request.getPhoto())
                 .role(Role.USER)
                 .build();
 

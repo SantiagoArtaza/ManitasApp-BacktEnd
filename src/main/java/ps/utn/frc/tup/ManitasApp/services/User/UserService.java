@@ -26,10 +26,11 @@ public class UserService {
                 .email(userRequest.getEmail())
                 .tel(String.valueOf(userRequest.getTel()))
                 .dni(userRequest.getDni())
+                .photo(userRequest.getPhoto())
                 .role(Role.USER)
                 .build();
 
-        userRepository.updateUser(user.getId(),user.getUsername(),user.getFirstname(),user.getLastname(),user.getEmail(), user.getTel(),user.getDni());
+        userRepository.updateUser(user.getId(),user.getUsername(),user.getFirstname(),user.getLastname(),user.getEmail(), user.getTel(),user.getDni(), user.getPhoto());
 
         return new UserResponse("El usuario se registró satisfactoriamente");
     }
@@ -47,6 +48,7 @@ public class UserService {
                     .email(user.getEmail())
                     .tel(user.getTel())
                     .dni(user.getDni())
+                    .photo(user.getPhoto())
                     .build();
             return userDTO;
         }
@@ -68,6 +70,7 @@ public class UserService {
                     .email(user.getEmail())
                     .tel(user.getTel())
                     .dni(user.getDni())
+                    .photo(user.getPhoto())
                     .build();
             return userDTO;
         }

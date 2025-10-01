@@ -37,8 +37,11 @@ public class User implements UserDetails {
     String tel;
 
     int dni;
+    String photo;
 
     String password;
+
+
 
     @Enumerated(EnumType.STRING)
     Role role;
