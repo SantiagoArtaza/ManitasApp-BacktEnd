@@ -5,6 +5,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import ps.utn.frc.tup.ManitasApp.dtos.ChangePasswordRequest;
+import ps.utn.frc.tup.ManitasApp.models.Role;
+import ps.utn.frc.tup.ManitasApp.models.User;
 import ps.utn.frc.tup.ManitasApp.services.User.UserService;
 
 @RestController

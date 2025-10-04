@@ -12,6 +12,9 @@ import ps.utn.frc.tup.ManitasApp.models.Role;
 import ps.utn.frc.tup.ManitasApp.models.User;
 import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -93,5 +96,38 @@ public class UserService {
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
+    }
+
+    public List<UserDTO> getUsers() {
+
+        List<User> listUser = userRepository.findAll();
+
+        List<UserDTO> userDTOs = new ArrayList<>();
+
+        if (!listUser.isEmpty())
+        {
+
+            for (User user : listUser){
+                UserDTO userDTO = UserDTO.builder()
+                        .id(user.getId())
+                        .username(user.getUsername())
+                        .firstname(user.getFirstname())
+                        .lastname(user.getLastname())
+                        .email(user.getEmail())
+                        .tel(user.getTel())
+                        .dni(user.getDni())
+                        .photo(user.getPhoto())
+                        .role(String.valueOf(user.getRole()))
+                        .build();
+
+                userDTOs.add(userDTO);
+            }
+
+            return userDTOs;
+        }
+        return null;
+
+
+
     }
 }

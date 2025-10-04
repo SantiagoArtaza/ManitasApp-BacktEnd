@@ -11,6 +11,9 @@ import ps.utn.frc.tup.ManitasApp.models.Role;
 import ps.utn.frc.tup.ManitasApp.models.User;
 import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -41,7 +44,7 @@ public class AuthService {
                 .dni(Integer.parseInt(String.valueOf(request.dni)))
                 .password(passwordEncoder.encode( request.getPassword()))
                 .photo(request.getPhoto())
-                .role(Role.valueOf(request.getRole()))
+                .role(Role.valueOf(request.getRole().toUpperCase()))
                 .build();
 
         userRepository.save(user);
@@ -51,7 +54,6 @@ public class AuthService {
                 .token(jwtService.getToken(user))
                 .build();
     }
-
 
 }
 
