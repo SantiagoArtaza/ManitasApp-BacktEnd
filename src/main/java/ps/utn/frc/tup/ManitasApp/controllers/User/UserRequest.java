@@ -18,5 +18,7 @@ public class UserRequest {
     String tel;
     String photo;
     String role;
+    boolean enabled;
+    boolean delete;
     int dni;
 }

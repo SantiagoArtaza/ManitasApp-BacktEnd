@@ -45,6 +45,8 @@ public class AuthService {
                 .password(passwordEncoder.encode( request.getPassword()))
                 .photo(request.getPhoto())
                 .role(Role.valueOf(request.getRole().toUpperCase()))
+                .enabled(true)
+                .delete(false)
                 .build();
 
         userRepository.save(user);
