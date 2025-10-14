@@ -11,15 +11,19 @@ import ps.utn.frc.tup.ManitasApp.dtos.UserDTO;
 import ps.utn.frc.tup.ManitasApp.models.Role;
 import ps.utn.frc.tup.ManitasApp.models.User;
 import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
+import ps.utn.frc.tup.ManitasApp.services.Token.TokenService;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
 
     @Transactional
     public UserResponse updateUser(UserRequest userRequest) {
@@ -41,6 +45,8 @@ public class UserService {
         return new UserResponse("El usuario se registró satisfactoriamente");
     }
 
+
+
     public UserDTO getUser(Integer id) {
         User user= userRepository.findById(id).orElse(null);
 
@@ -55,6 +61,11 @@ public class UserService {
                     .dni(user.getDni())
                     .photo(user.getPhoto())
                     .role(String.valueOf(user.getRole()))
+                    .enabled(user.isEnabled())
+                    .delete(user.isDelete())
+                    .verificationToken(user.getVerificationToken())
+                    .isVerified(user.isVerified())
+                    .resetToken(user.getResetToken())
                     .build();
             return userDTO;
         }
@@ -78,6 +89,11 @@ public class UserService {
                     .dni(user.getDni())
                     .photo(user.getPhoto())
                     .role(String.valueOf(user.getRole()))
+                    .enabled(user.isEnabled())
+                    .delete(user.isDelete())
+                    .verificationToken(user.getVerificationToken())
+                    .isVerified(user.isVerified())
+                    .resetToken(user.getResetToken())
                     .build();
             return userDTO;
         }
@@ -118,6 +134,11 @@ public class UserService {
                         .dni(user.getDni())
                         .photo(user.getPhoto())
                         .role(String.valueOf(user.getRole()))
+                        .enabled(user.isEnabled())
+                        .delete(user.isDelete())
+                        .verificationToken(user.getVerificationToken())
+                        .isVerified(user.isVerified())
+                        .resetToken(user.getResetToken())
                         .build();
 
                 userDTOs.add(userDTO);
@@ -129,5 +150,111 @@ public class UserService {
 
 
 
+    }
+
+    public UserDTO findByEmail(String email) {
+        User user= userRepository.findByEmail(email).orElse(null);
+
+        if (user!=null)
+        {
+            return UserDTO.builder()
+                    .id(user.getId())
+                    .username(user.getUsername())
+                    .firstname(user.getFirstname())
+                    .lastname(user.getLastname())
+                    .email(user.getEmail())
+                    .tel(user.getTel())
+                    .dni(user.getDni())
+                    .photo(user.getPhoto())
+                    .role(String.valueOf(user.getRole()))
+                    .enabled(user.isEnabled())
+                    .delete(user.isDelete())
+                    .verificationToken(user.getVerificationToken())
+                    .isVerified(user.isVerified())
+                    .resetToken(user.getResetToken())
+                    .build();
+        }
+        return null;
+    }
+
+    /**
+     * Verifica el email del usuario usando el token
+     * @param token token de verificación
+     * @return true si la verificación fue exitosa
+     */
+    public boolean verifyUserEmail(String token) {
+        if (!tokenService.isValidToken(token)) {
+            return false;
+        }
+
+        User user = userRepository.findByVerificationToken(token).orElse(null);
+        if (user == null || user.isVerified()) {
+            return false;
+        }
+
+        user.setVerified(true);
+        user.setVerificationToken(null); // Limpiar el token después de la verificación
+        userRepository.save(user);
+        return true;
+    }
+
+    /**
+     * Genera un nuevo token de verificación para un usuario
+     * @param email email del usuario
+     * @return nuevo token de verificación
+     */
+    public String generateNewVerificationToken(String email) {
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null || user.isVerified()) {
+            return null;
+        }
+
+        String newToken = tokenService.generateVerificationToken();
+        user.setVerificationToken(newToken);
+        userRepository.save(user);
+        return newToken;
+    }
+
+    /**
+     * Busca un usuario por su token de verificación
+     * @param token token de verificación
+     * @return UserDTO o null si no se encuentra
+     */
+    public UserDTO findByVerificationToken(String token) {
+        User user = userRepository.findByVerificationToken(token).orElse(null);
+        if (user == null) {
+            return null;
+        }
+
+        return UserDTO.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .firstname(user.getFirstname())
+                .lastname(user.getLastname())
+                .email(user.getEmail())
+                .tel(user.getTel())
+                .dni(user.getDni())
+                .photo(user.getPhoto())
+                .role(String.valueOf(user.getRole()))
+                .enabled(user.isEnabled())
+                .delete(user.isDelete())
+                .verificationToken(user.getVerificationToken())
+                .isVerified(user.isVerified())
+                .resetToken(user.getResetToken())
+                .build();
+    }
+
+
+    public boolean softDeleteUser(Long id) {
+        Optional<User> userOpt = userRepository.findById(Math.toIntExact(id));
+
+        if (userOpt.isEmpty()) return false;
+
+        User user = userOpt.get();
+        System.out.println(user);
+        user.setDelete(true);
+        userRepository.save(user);
+
+        return true;
     }
 }

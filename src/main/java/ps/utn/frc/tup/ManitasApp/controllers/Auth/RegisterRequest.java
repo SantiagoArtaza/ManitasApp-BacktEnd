@@ -21,5 +21,8 @@ public class RegisterRequest {
     String role;
     int dni;
     String password;
+    private String verificationToken;
+    private boolean isVerified;
+    private String resetToken;
 
 }

@@ -1,6 +1,7 @@
 package ps.utn.frc.tup.ManitasApp.Jwt;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
@@ -17,7 +18,7 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY="586E3272357538782F413F4428472B4B6250655368566B597033733676397924";
+    private static final String SECRET_KEY= "5345536464563566524543545353453454534543543";
 
 
     public String getToken(UserDetails user) {
@@ -33,6 +34,16 @@ public class JwtService {
                 .setExpiration(new Date(System.currentTimeMillis()+1000*60*24))
                 .signWith(getKey(), SignatureAlgorithm.HS256)
                 .compact();
+    }
+
+    public String extractEmail(String token) {
+        JwtParser jwtParser = Jwts.parserBuilder()
+                .setSigningKey(SECRET_KEY)
+                .build();
+
+        return jwtParser.parseClaimsJws(token)
+                .getBody()
+                .getSubject();
     }
 
     private Key getKey() {
@@ -59,6 +70,15 @@ public class JwtService {
                 .getBody();
     }
 
+    public static String generateToken(String email) {
+        return Jwts.builder()
+                .setSubject(email)
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + 20000))
+                .signWith(SignatureAlgorithm.HS256, SECRET_KEY)
+                .compact();
+    }
+
     public <T> T getClaim(String token, Function<Claims,T> claimsResolver)
     {
         final Claims claims=getAllClaims(token);
@@ -70,8 +90,22 @@ public class JwtService {
         return getClaim(token, Claims::getExpiration);
     }
 
-    private boolean isTokenExpired(String token)
-    {
-        return getExpiration(token).before(new Date());
+    private boolean isTokenExpired(String token) {
+        return extractExpiration(token).before(new Date());
     }
+
+    private Date extractExpiration(String token) {
+        JwtParser jwtParser = Jwts.parserBuilder()
+                .setSigningKey(SECRET_KEY)
+                .build();
+
+        return jwtParser.parseClaimsJws(token)
+                .getBody()
+                .getExpiration();
+    }
+
+    public boolean validateToken(String token) {
+        return !isTokenExpired(token);
+    }
+
 }

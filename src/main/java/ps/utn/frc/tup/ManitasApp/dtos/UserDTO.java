@@ -1,5 +1,6 @@
 package ps.utn.frc.tup.ManitasApp.dtos;
 
+import jakarta.persistence.Column;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,4 +22,10 @@ public class UserDTO {
     boolean enabled;
     boolean delete;
     int dni;
+    private String verificationToken;
+
+    private boolean isVerified;
+
+    @Column(name = "reset_token")
+    private String resetToken;
 }

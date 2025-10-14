@@ -10,6 +10,8 @@ import ps.utn.frc.tup.ManitasApp.Jwt.JwtService;
 import ps.utn.frc.tup.ManitasApp.models.Role;
 import ps.utn.frc.tup.ManitasApp.models.User;
 import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
+import ps.utn.frc.tup.ManitasApp.services.Token.TokenService;
+import ps.utn.frc.tup.ManitasApp.services.Email.EmailService;
 
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -22,11 +24,19 @@ public class AuthService {
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    private final TokenService tokenService;
+    private final EmailService emailService;
 
     public AuthResponse login(LoginRequest request) {
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
-        UserDetails user=userRepository.findByUsername(request.getUsername()).orElseThrow();
-        String token=jwtService.getToken(user);
+        User user = userRepository.findByUsername(request.getUsername()).orElseThrow();
+        
+        // Verificar que el usuario esté habilitado y verificado
+        if (!user.isEnabled() || !user.isVerified()) {
+            throw new RuntimeException("Usuario no verificado. Por favor, verifica tu email antes de iniciar sesión.");
+        }
+        
+        String token = jwtService.getToken(user);
         return AuthResponse.builder()
                 .token(token)
                 .build();
@@ -34,26 +44,35 @@ public class AuthService {
 
 
     public AuthResponse register(RegisterRequest request) {
+        // Generar token de verificación
+        String verificationToken = tokenService.generateVerificationToken();
+        
         User user = User
                 .builder()
                 .username(request.getUsername())
                 .firstname(request.getFirstname())
-                .lastname(request.lastname)
-                .email(request.email)
-                .tel(String.valueOf(request.tel))
-                .dni(Integer.parseInt(String.valueOf(request.dni)))
-                .password(passwordEncoder.encode( request.getPassword()))
+                .lastname(request.getLastname())
+                .email(request.getEmail())
+                .tel(request.getTel())
+                .dni(request.getDni())
+                .password(passwordEncoder.encode(request.getPassword()))
                 .photo(request.getPhoto())
                 .role(Role.valueOf(request.getRole().toUpperCase()))
                 .enabled(true)
                 .delete(false)
+                .verificationToken(verificationToken)
+                .isVerified(false) // Usuario no verificado inicialmente
                 .build();
 
-        userRepository.save(user);
-
+        User savedUser = userRepository.save(user);
+        
+        // Enviar email de verificación
+        emailService.sendVerificationEmail(savedUser.getEmail(), verificationToken);
+        
+        // No retornamos JWT hasta que el usuario se verifique
         return AuthResponse
                 .builder()
-                .token(jwtService.getToken(user))
+                .token(null) // No token hasta verificación
                 .build();
     }
 

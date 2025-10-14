@@ -30,17 +30,38 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
+        String[] SWAGGER_URLS = {
+                "/v2/api-docs",
+                "/v3/api-docs",
+                "/v3/api-docs/**",
+                "/swagger-resources",
+                "/swagger-resources/**",
+                "/configuration/ui",
+                "/configuration/security",
+                "/swagger-ui/**", // Ruta principal de Swagger UI
+                "/swagger-ui.html"
+        };
+
+
         return http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> {}) // 👈 Habilitar CORS
                 .authorizeHttpRequests(authRequest ->
                         authRequest
-                                .requestMatchers(HttpMethod.GET).permitAll()
+                                // Endpoints públicos de autenticación
+                                .requestMatchers("/auth/login", "/auth/register").permitAll()
+                                // Endpoints de verificación de email
+                                .requestMatchers("/auth/verify-email", "/auth/resend-verification", "/auth/verify").permitAll()
+                                // Swagger UI
+                                .requestMatchers(SWAGGER_URLS).permitAll()
+                                // OPTIONS para CORS
                                 .requestMatchers(HttpMethod.OPTIONS).permitAll()
+                                .requestMatchers(HttpMethod.POST).permitAll()
+                                .requestMatchers(HttpMethod.GET).permitAll()
                                 .requestMatchers(HttpMethod.PUT).permitAll()
                                 .requestMatchers(HttpMethod.DELETE).permitAll()
-                                .requestMatchers(HttpMethod.POST).permitAll()
-                                .requestMatchers("/auth/**").permitAll()
+                                // Todo lo demás requiere autenticación
                                 .anyRequest().authenticated()
                 )
                 .sessionManagement(sessionManager ->

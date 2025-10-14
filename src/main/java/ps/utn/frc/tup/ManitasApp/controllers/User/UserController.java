@@ -2,12 +2,15 @@ package ps.utn.frc.tup.ManitasApp.controllers.User;
 
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ps.utn.frc.tup.ManitasApp.dtos.UserDTO;
 import ps.utn.frc.tup.ManitasApp.services.User.UserService;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/user")
@@ -44,6 +47,23 @@ public class UserController {
     {
         System.out.println(userRequest);
         return ResponseEntity.ok(userService.updateUser(userRequest));
+    }
+
+    @PutMapping("/delete/{id}")
+    public ResponseEntity<Map<String, Object>> softDeleteUser(@PathVariable Long id) {
+        Map<String, Object> response = new HashMap<>();
+
+        boolean deleted = userService.softDeleteUser(id);
+
+        if (deleted) {
+            response.put("status", "success");
+            response.put("message", "Usuario dado de baja correctamente.");
+            return ResponseEntity.ok(response);
+        } else {
+            response.put("status", "error");
+            response.put("message", "Usuario no encontrado.");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        }
     }
 
     @GetMapping(value = "users")
