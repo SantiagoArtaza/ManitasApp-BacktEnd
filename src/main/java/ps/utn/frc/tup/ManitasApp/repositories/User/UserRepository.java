@@ -35,4 +35,6 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     Optional<User> findByVerificationToken(String verificationToken);
 
+    Optional<User> findByResetToken(String resetToken);
+
 }

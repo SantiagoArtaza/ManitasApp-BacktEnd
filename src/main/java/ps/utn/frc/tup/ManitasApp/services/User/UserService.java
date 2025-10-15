@@ -259,4 +259,73 @@ public class UserService {
 
         return true;
     }
+
+    /**
+     * Genera y guarda un token de reset de contraseña para un usuario
+     * @param email email del usuario
+     * @return true si se generó correctamente, false si el usuario no existe
+     */
+    public boolean generatePasswordResetToken(String email) {
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null || !user.isVerified()) {
+            return false; // No revelar si el usuario existe por seguridad
+        }
+
+        String resetToken = tokenService.generateVerificationToken(); // Reutilizamos el mismo método
+        user.setResetToken(resetToken);
+        userRepository.save(user);
+        return true;
+    }
+
+    /**
+     * Resetea la contraseña del usuario usando un token
+     * @param token token de reset
+     * @param newPassword nueva contraseña
+     * @return true si se resetea correctamente
+     */
+    @Transactional
+    public boolean resetPassword(String token, String newPassword) {
+        if (!tokenService.isValidToken(token)) {
+            return false;
+        }
+
+        User user = userRepository.findByResetToken(token).orElse(null);
+        if (user == null) {
+            return false;
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setResetToken(null); // Invalidar el token después del reset
+        userRepository.save(user);
+        return true;
+    }
+
+    /**
+     * Busca un usuario por su token de reset
+     * @param resetToken token de reset
+     * @return UserDTO o null si no se encuentra
+     */
+    public UserDTO findByResetToken(String resetToken) {
+        User user = userRepository.findByResetToken(resetToken).orElse(null);
+        if (user == null) {
+            return null;
+        }
+
+        return UserDTO.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .firstname(user.getFirstname())
+                .lastname(user.getLastname())
+                .email(user.getEmail())
+                .tel(user.getTel())
+                .dni(user.getDni())
+                .photo(user.getPhoto())
+                .role(String.valueOf(user.getRole()))
+                .enabled(user.isEnabled())
+                .delete(user.isDelete())
+                .verificationToken(user.getVerificationToken())
+                .isVerified(user.isVerified())
+                .resetToken(user.getResetToken())
+                .build();
+    }
 }

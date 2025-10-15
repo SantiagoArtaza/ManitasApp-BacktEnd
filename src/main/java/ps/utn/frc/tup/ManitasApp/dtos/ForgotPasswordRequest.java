@@ -1,0 +1,18 @@
+package ps.utn.frc.tup.ManitasApp.dtos;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class ForgotPasswordRequest {
+    @NotBlank(message = "El email es requerido")
+    @Email(message = "Email debe tener formato válido")
+    private String email;
+}

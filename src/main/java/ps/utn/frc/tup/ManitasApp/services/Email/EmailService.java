@@ -25,9 +25,9 @@ public class EmailService {
 
 
     public void sendForgotPasswordEmail(String email, String resetToken) {
-        String subject = "Password Reset Request";
-        String path = "/req/reset-password";
-        String message = "Click the button below to reset your password:";
+        String subject = "Restablecer Contraseña - ManitasApp";
+        String path = "/auth/reset-password";
+        String message = "Por favor, haz clic en el botón de abajo para restablecer tu contraseña:";
         sendEmail(email, resetToken, subject, path, message);
     }
 
