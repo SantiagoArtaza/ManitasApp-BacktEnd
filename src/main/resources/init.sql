@@ -1,6 +1,10 @@
 -- =======================================
 -- SEED DATA: SERVICE_GENERAL (categorías principales)
 -- =======================================
+TRUNCATE TABLE service_subcategory RESTART IDENTITY CASCADE;
+TRUNCATE TABLE service_general RESTART IDENTITY CASCADE;
+
+
 INSERT INTO service_general (name, description) VALUES
                                                     ('Hogar y Mantenimiento', 'Servicios destinados a arreglos, limpieza o mantenimiento general de viviendas.'),
                                                     ('Cuidado Personal y del Hogar', 'Orientado a servicios humanos o de asistencia.'),
