@@ -40,16 +40,101 @@ public class EmailService {
                     .toUriString();
 
             String content = """
-                    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border-radius: 8px; background-color: #f9f9f9; text-align: center;">
-                        <h2 style="color: #333;">%s</h2>
-                        <p style="font-size: 16px; color: #555;">%s</p>
-                        <a href="%s" style="display: inline-block; margin: 20px 0; padding: 10px 20px; font-size: 16px; color: #fff; background-color: #007bff; text-decoration: none; border-radius: 5px;">Proceed</a>
-                        <p style="font-size: 14px; color: #777;">Or copy and paste this link into your browser:</p>
-                        <p style="font-size: 14px; color: #007bff;">%s</p>
-                        <p style="font-size: 12px; color: #aaa;">This is an automated message. Please do not reply.</p>
-                    </div>
-                """.formatted(subject, message, actionUrl, actionUrl);
+                    <html>
+            <head>
+                <meta charset="UTF-8">
+                <title>%s - ManitasApp</title>
+                <style>
+                    :root {
+                        --white: #FCFCFC;
+                        --cream: #f5f5f5;
+                        --yellow: #F6F930;
+                        --gray: #2F2F2F;
+                        --black: #000000;
+                    }
 
+                    body {
+                        font-family: 'Arial', sans-serif;
+                        background-color: var(--cream);
+                        color: var(--gray);
+                        margin: 0;
+                        padding: 0;
+                    }
+
+                    .container {
+                        background-color: var(--white);
+                        max-width: 600px;
+                        margin: 40px auto;
+                        border-radius: 16px;
+                        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+                        padding: 40px 30px;
+                        text-align: center;
+                    }
+
+                    .logo {
+                        width: 300px;
+                        margin: 0 auto 30px auto;
+                        display: block;
+                    }
+
+                    h2 {
+                        color: var(--black);
+                        margin-bottom: 20px;
+                        font-size: 22px;
+                    }
+
+                    p {
+                        font-size: 16px;
+                        line-height: 1.6;
+                        color: var(--gray);
+                        margin: 0 0 20px 0;
+                    }
+
+                    .btn {
+                        display: inline-block;
+                        background-color: var(--yellow);
+                        color: var(--black);
+                        text-decoration: none;
+                        padding: 14px 30px;
+                        border-radius: 10px;
+                        font-weight: bold;
+                        font-size: 16px;
+                        transition: all 0.3s ease;
+                        margin-top: 25px;
+                    }
+
+                    .btn:hover {
+                        background-color: #e5e42d;
+                    }
+
+                    .link {
+                        display: block;
+                        margin-top: 25px;
+                        font-size: 14px;
+                        color: #555;
+                        word-break: break-all;
+                    }
+
+                    footer {
+                        margin-top: 40px;
+                        font-size: 13px;
+                        color: #888;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="container">
+                    <img src="https://i.postimg.cc/mh4pkBd5/logo-Manitas-App-Fondo-Transparente.png" alt="ManitasApp Logo" class="logo">
+                    <h2>%s</h2>
+                    <p>%s</p>
+                    <a href="%s" class="btn">Ir a ManitasApp</a>
+                    <p class="link">Si el botón no funciona, copiá y pegá este enlace en tu navegador:</p>
+                    <p class="link">%s</p>
+                    <footer>© 2025 ManitasApp — Todos los derechos reservados</footer>
+                </div>
+            </body>
+            </html>
+        """.formatted(subject, subject, message, actionUrl, actionUrl);
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true);
 

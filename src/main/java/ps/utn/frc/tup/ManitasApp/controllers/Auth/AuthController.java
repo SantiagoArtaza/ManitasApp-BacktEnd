@@ -480,7 +480,7 @@ public class AuthController {
 
                 <body>
                     <div class="container">
-                        <img src="https://i.imgur.com/jK1hR7r.png" alt="ManitasApp Logo" class="logo">
+                        <img src="https://i.postimg.cc/mh4pkBd5/logo-Manitas-App-Fondo-Transparente.png" alt="ManitasApp Logo" class="logo">
                         <h2>Restablecer Contraseña</h2>
                         <p>Ingresá tu nueva contraseña para continuar.</p>
 
@@ -654,7 +654,7 @@ public class AuthController {
 
                 <body>
                     <div class="container">
-                        <img src="https://i.imgur.com/jK1hR7r.png" alt="ManitasApp Logo" class="logo">
+                        <img src="https://i.postimg.cc/mh4pkBd5/logo-Manitas-App-Fondo-Transparente.png" alt="ManitasApp Logo" class="logo">
                         <div class="success">
                             <h2>¡Contraseña actualizada exitosamente!</h2>
                             <p>Tu nueva contraseña fue guardada correctamente.</p>
