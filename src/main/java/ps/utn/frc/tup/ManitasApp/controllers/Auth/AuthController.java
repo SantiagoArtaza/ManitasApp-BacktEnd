@@ -772,4 +772,35 @@ public class AuthController {
         }
     }
 
+    @GetMapping("/check-email")
+    public ResponseEntity<Map<String, Object>> checkEmail(@RequestParam String email) {
+        Map<String, Object> response = new HashMap<>();
+        boolean exists = userService.existsByEmail(email);
+
+        if (exists) {
+            response.put("exists", true);
+            response.put("message", "El email ya está registrado.");
+        } else {
+            response.put("exists", false);
+            response.put("message", "El email está disponible.");
+        }
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/check-username")
+    public ResponseEntity<Map<String, Object>> checkUasername(@RequestParam String username) {
+        Map<String, Object> response = new HashMap<>();
+        boolean exists = userService.existsByUsername(username);
+
+        if (exists) {
+            response.put("exists", true);
+            response.put("message", "El username ya está registrado.");
+        } else {
+            response.put("exists", false);
+            response.put("message", "El username está disponible.");
+        }
+
+        return ResponseEntity.ok(response);
+    }
 }

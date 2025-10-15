@@ -37,4 +37,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     Optional<User> findByResetToken(String resetToken);
 
+    boolean existsByEmail(String email);
+
+    boolean existsByUsername(String username);
+
 }
