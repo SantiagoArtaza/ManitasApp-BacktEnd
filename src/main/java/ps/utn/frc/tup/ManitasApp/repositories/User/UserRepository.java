@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import ps.utn.frc.tup.ManitasApp.models.Role;
 import ps.utn.frc.tup.ManitasApp.models.User;
 
 import java.util.Optional;
@@ -15,7 +16,7 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     @Transactional
     @Modifying()
-    @Query("update User u set u.username=:username, u.firstname=:firstname, u.lastname=:lastname, u.email=:email, u.tel=:tel, u.dni=:dni,u.photo=:photo where u.id=:id")
+    @Query("update User u set u.username=:username, u.firstname=:firstname, u.lastname=:lastname, u.email=:email, u.tel=:tel, u.dni=:dni,u.photo=:photo, u.role=:role,u.enabled=:enabled where u.id=:id")
     void updateUser(@Param(value = "id") Integer id,
                     @Param(value = "username") String username,
                     @Param(value = "firstname") String firstname,
@@ -23,7 +24,9 @@ public interface UserRepository extends JpaRepository<User, Integer> {
                     @Param(value = "email") String email,
                     @Param(value = "tel") String tel,
                     @Param(value = "dni") int dni,
-                    @Param(value = "photo") String photo
+                    @Param(value = "photo") String photo,
+                    @Param(value = "role") Role role,
+                    @Param(value = "enabled") boolean enabled
 
 
     );

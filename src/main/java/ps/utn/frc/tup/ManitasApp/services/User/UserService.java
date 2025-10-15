@@ -38,10 +38,12 @@ public class UserService {
                 .dni(userRequest.getDni())
                 .photo(userRequest.getPhoto())
                 .role(Role.valueOf(userRequest.getRole()))
+                .enabled(userRequest.isEnabled())
                 .build();
 
-        userRepository.updateUser(user.getId(),user.getUsername(),user.getFirstname(),user.getLastname(),user.getEmail(), user.getTel(),user.getDni(), user.getPhoto());
-
+        userRepository.updateUser(user.getId(),user.getUsername(),user.getFirstname(),user.getLastname(),user.getEmail(), user.getTel(),user.getDni(), user.getPhoto(),user.getRole(),(userRequest.isEnabled()));
+        System.out.println(user.isEnabled());
+        System.out.println(userRequest.isEnabled());
         return new UserResponse("El usuario se registró satisfactoriamente");
     }
 
