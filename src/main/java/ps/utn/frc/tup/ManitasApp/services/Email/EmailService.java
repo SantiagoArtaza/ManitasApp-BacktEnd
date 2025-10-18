@@ -3,10 +3,12 @@ package ps.utn.frc.tup.ManitasApp.services.Email;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import ps.utn.frc.tup.ManitasApp.dtos.ContactRequest;
 
 @Service
 public class EmailService {
@@ -147,5 +149,20 @@ public class EmailService {
         } catch (Exception e) {
             System.err.println("Failed to send email: " + e.getMessage());
         }
+    }
+
+
+    public void enviarCorreoLanding(ContactRequest request){
+        SimpleMailMessage mail = new SimpleMailMessage();
+
+        mail.setTo("manitasappts@gmail.com");
+        mail.setSubject("Nueva opinion/sugerencia de: " + request.getNombre());
+        mail.setText(
+                "Nombre: " + request.getNombre() + "\n" +
+                        "Email: " + request.getEmail() + "\n\n" +
+                        "Mensaje:\n" + request.getMensaje()
+        );
+
+        mailSender.send(mail);
     }
 }
