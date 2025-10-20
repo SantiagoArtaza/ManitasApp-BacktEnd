@@ -22,16 +22,29 @@ public class JwtService {
 
 
     public String getToken(UserDetails user) {
-        return getToken(new HashMap<>(), user);
+        return getToken(new HashMap<>(), user, false);
+    }
+    
+    public String getToken(UserDetails user, boolean rememberMe) {
+        return getToken(new HashMap<>(), user, rememberMe);
     }
 
-    private String getToken(Map<String,Object> extraClaims, UserDetails user) {
+    private String getToken(Map<String,Object> extraClaims, UserDetails user, boolean rememberMe) {
+        // Configurar tiempo de expiración
+        long expirationTime;
+        if (rememberMe) {
+            expirationTime = 1000L * 60 * 60 * 24 * 30; // 30 días
+        } else {
+            // Token de sesión corta - expira en 8 horas para forzar login al cerrar/reabrir
+            expirationTime = 1000L * 60 * 60 * 8; // 8 horas
+        }
+        
         return Jwts
                 .builder()
                 .setClaims(extraClaims)
                 .setSubject(user.getUsername())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis()+1000*60*24))
+                .setExpiration(new Date(System.currentTimeMillis() + expirationTime))
                 .signWith(getKey(), SignatureAlgorithm.HS256)
                 .compact();
     }

@@ -28,15 +28,18 @@ public class AuthService {
     private final EmailService emailService;
 
     public AuthResponse login(LoginRequest request) {
-        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+        // Primero verificar el usuario antes de intentar autenticación
         User user = userRepository.findByUsername(request.getUsername()).orElseThrow();
         
-        // Verificar que el usuario esté habilitado y verificado
-        if (!user.isEnabled() || !user.isVerified()) {
+        // Verificar que el usuario esté habilitado (incluye verificación)
+        if (!user.isEnabled()) {
             throw new RuntimeException("Usuario no verificado. Por favor, verifica tu email antes de iniciar sesión.");
         }
         
-        String token = jwtService.getToken(user);
+        // Solo autenticar si el usuario está verificado
+        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+        
+        String token = jwtService.getToken(user, request.isRememberMe());
         return AuthResponse.builder()
                 .token(token)
                 .build();

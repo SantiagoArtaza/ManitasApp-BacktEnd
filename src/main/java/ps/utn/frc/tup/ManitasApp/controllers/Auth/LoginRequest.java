@@ -13,4 +13,6 @@ import lombok.NoArgsConstructor;
 public class LoginRequest {
     String username;
     String password;
+    @Builder.Default
+    boolean rememberMe = false; // Opción para recordar sesión
 }

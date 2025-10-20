@@ -18,7 +18,7 @@
 	<description>Proyecto para práctica supervisada. ManitasApp</description>
 
 	<properties>
-		<java.version>21</java.version>
+		<java.version>17</java.version>
 	</properties>
 
 	<dependencies>
