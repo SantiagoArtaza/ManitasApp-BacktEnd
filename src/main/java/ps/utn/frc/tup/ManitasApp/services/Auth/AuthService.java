@@ -80,7 +80,7 @@ public class AuthService {
         User savedUser = userRepository.save(user);
         
         // Enviar email de verificación
-        emailService.sendVerificationEmail(savedUser.getEmail(), verificationToken);
+        emailService.sendVerificationEmail(savedUser.getEmail(),savedUser.getUsername(), verificationToken);
         
         // No retornamos JWT hasta que el usuario se verifique
         return AuthResponse

@@ -25,21 +25,21 @@ public class EmailService {
     @Value("${spring.mail.username}")
     private String from;
 
-    public void sendVerificationEmail(String email, String verificationToken) {
+    public void sendVerificationEmail(String email,String username, String verificationToken) {
         String subject = "Verificación de Email - ManitasApp";
         String path = "/auth/verify";
         String message = "Por favor, haz clic en el botón de abajo para verificar tu dirección de email:";
-        sendEmail(email, verificationToken, subject, path, message);
+        sendEmail(email, verificationToken, subject, path, message,username);
     }
 
     public void sendForgotPasswordEmail(String email, String resetToken) {
         String subject = "Restablecer Contraseña - ManitasApp";
         String path = "/auth/reset-password";
         String message = "Por favor, haz clic en el botón de abajo para restablecer tu contraseña:";
-        sendEmail(email, resetToken, subject, path, message);
+        sendEmail(email, resetToken, subject, path, message,email);
     }
 
-    private void sendEmail(String email, String token, String subject, String path, String message) {
+    private void sendEmail(String email, String token, String subject, String path, String message,String username) {
         try {
             String actionUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
                     .path(path)
@@ -51,7 +51,8 @@ public class EmailService {
                     .replace("{{title}}", escapeNull(subject))
                     .replace("{{heading}}", escapeNull(subject))
                     .replace("{{message}}", escapeNull(message))
-                    .replace("{{actionUrl}}", escapeNull(actionUrl));
+                    .replace("{{actionUrl}}", escapeNull(actionUrl))
+                    .replace("{{username}}", escapeNull(username));
 
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true);

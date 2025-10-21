@@ -335,4 +335,10 @@ public class UserService {
     public boolean existsByUsername(String username) {
         return userRepository.existsByUsername(username);
     }
+
+    public boolean isUserVerified(String email) {
+        return userRepository.findByEmail(email)
+                .map(User::isVerified)
+                .orElse(false);
+    }
 }

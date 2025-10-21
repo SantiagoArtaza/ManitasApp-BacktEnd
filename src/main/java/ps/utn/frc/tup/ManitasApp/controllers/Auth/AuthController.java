@@ -65,7 +65,7 @@ public class AuthController {
                     // Usuario existe pero no verificado, generar nuevo token y reenviar
                     String newToken = userService.generateNewVerificationToken(request.getEmail());
                     if (newToken != null) {
-                        emailService.sendVerificationEmail(request.getEmail(), newToken);
+                        emailService.sendVerificationEmail(request.getEmail(),existingUser.getUsername(), newToken);
                         response.put("status", "pending");
                         response.put("message", "Email de verificación reenviado.");
                         return ResponseEntity.ok(response);
@@ -137,7 +137,7 @@ public class AuthController {
 
             
             if (newToken != null) {
-                emailService.sendVerificationEmail(request.getEmail(), newToken);
+                emailService.sendVerificationEmail(request.getEmail(),request.getEmail(), newToken);
                 return ResponseEntity.ok("Email de verificación enviado.");
             } else {
                 return ResponseEntity.badRequest().body("Usuario no encontrado o ya verificado.");
@@ -296,5 +296,10 @@ public class AuthController {
         }
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/is-verified/{email}")
+    public ResponseEntity<Boolean> isVerified(@PathVariable String email) {
+        return ResponseEntity.ok(userService.isUserVerified(email));
     }
 }
