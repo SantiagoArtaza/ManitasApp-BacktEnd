@@ -6,8 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import ps.utn.frc.tup.ManitasApp.models.Role;
-import ps.utn.frc.tup.ManitasApp.models.User;
+import ps.utn.frc.tup.ManitasApp.models.auth.Role;
+import ps.utn.frc.tup.ManitasApp.models.auth.User;
 
 import java.util.Optional;
 

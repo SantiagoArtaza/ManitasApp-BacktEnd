@@ -2,8 +2,8 @@ package ps.utn.frc.tup.ManitasApp.services.ServiciosPrestados;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import ps.utn.frc.tup.ManitasApp.models.ServiceGeneralEntity;
-import ps.utn.frc.tup.ManitasApp.models.ServiceSubcategoryEntity;
+import ps.utn.frc.tup.ManitasApp.models.service.ServiceGeneralEntity;
+import ps.utn.frc.tup.ManitasApp.models.service.ServiceSubcategoryEntity;
 import ps.utn.frc.tup.ManitasApp.repositories.Services.ServiceGeneralRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.Services.ServiceSubcategoryRepository;
 

@@ -5,7 +5,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ps.utn.frc.tup.ManitasApp.dtos.UserDTO;
+import ps.utn.frc.tup.ManitasApp.dtos.User.response.UserDTO;
+import ps.utn.frc.tup.ManitasApp.dtos.User.request.UserRequest;
+import ps.utn.frc.tup.ManitasApp.dtos.User.response.UserResponse;
 import ps.utn.frc.tup.ManitasApp.services.User.UserService;
 
 import java.util.HashMap;
