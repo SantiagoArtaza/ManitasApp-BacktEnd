@@ -125,6 +125,7 @@ public class AuthController {
     public ResponseEntity<String> resendVerification(@RequestBody ResendVerificationRequest request) {
         try {
             String newToken = userService.generateNewVerificationToken(request.getEmail());
+
             
             if (newToken != null) {
                 emailService.sendVerificationEmail(request.getEmail(), newToken);

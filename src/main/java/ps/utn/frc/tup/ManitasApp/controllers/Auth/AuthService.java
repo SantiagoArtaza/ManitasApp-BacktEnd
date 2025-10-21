@@ -30,12 +30,18 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         // Primero verificar el usuario antes de intentar autenticación
         User user = userRepository.findByUsername(request.getUsername()).orElseThrow();
-        
-        // Verificar que el usuario esté habilitado (incluye verificación)
-        if (!user.isEnabled()) {
+
+        // Verificar que el usuario esté verificado
+        if (!user.isVerified()) {
             throw new RuntimeException("Usuario no verificado. Por favor, verifica tu email antes de iniciar sesión.");
         }
-        
+
+
+        // Verificar que el usuario esté habilitado
+        if (!user.isEnabled()) {
+            throw new RuntimeException("Usuario no habilitado. Por favor, comuniquese con soporte.");
+        }
+
         // Solo autenticar si el usuario está verificado
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
         
