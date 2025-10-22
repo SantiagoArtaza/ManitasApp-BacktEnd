@@ -36,7 +36,7 @@ public class MercadoPagoService {
     @Value("${mercadopago.backurl.pending}")
     private String backUrlPending;
 
-    @Value("${mercadopago.auto.return:approved}")
+    @Value("${mercadopago.auto.return:}")
     private String autoReturn;
 
     @Value("${mercadopago.notification.url:}")
@@ -44,16 +44,17 @@ public class MercadoPagoService {
 
     @PostConstruct
     public void init() {
-        if (accessToken != null && !accessToken.isBlank() && !"TU_ACCESS_TOKEN".equalsIgnoreCase(accessToken)) {
+        if (accessToken != null && !accessToken.isBlank()) {
             MercadoPagoConfig.setAccessToken(accessToken);
+            log.info("Mercado Pago configurado correctamente");
         } else {
-            log.warn("Mercado Pago access token no configurado o inválido. Endpoints reales devolverán 400.");
+            log.warn("Mercado Pago access token no configurado. Endpoints reales devolverán error.");
         }
     }
 
     public Preference crearPreferencia(CreatePreferenceRequest request) {
         // Validaciones de configuración
-        if (accessToken == null || accessToken.isBlank() || "TU_ACCESS_TOKEN".equalsIgnoreCase(accessToken)) {
+        if (accessToken == null || accessToken.isBlank()) {
             throw new IllegalArgumentException("Configura mercadopago.access.token con un Access Token válido (sandbox o producción)");
         }
         if (backUrlSuccess == null || backUrlFailure == null || backUrlPending == null
@@ -97,9 +98,13 @@ public class MercadoPagoService {
         PreferenceRequest.PreferenceRequestBuilder builder = PreferenceRequest.builder()
                 .items(items)
                 .backUrls(backUrls)
-                .autoReturn(autoReturn)
                 .externalReference(request.getReferenciaExterna())
                 .binaryMode(true);
+        
+        // Solo agregar autoReturn si está configurado (requiere URLs públicas)
+        if (autoReturn != null && !autoReturn.isBlank()) {
+            builder.autoReturn(autoReturn);
+        }
 
         if (notificationUrl != null && !notificationUrl.isBlank()) {
             builder.notificationUrl(notificationUrl);
@@ -109,13 +114,19 @@ public class MercadoPagoService {
 
         try {
             return client.create(preference);
-        } catch (MPApiException | MPException e) {
-            log.error("Error de Mercado Pago al crear preferencia: {}", e.getMessage());
-            // Tratar los errores del proveedor como indisponibilidad para no devolver 502 genérico
-            throw new IllegalStateException("No se pudo crear la preferencia en Mercado Pago: " + e.getMessage(), e);
+        } catch (MPApiException e) {
+            log.error("MPApiException - Status: {}, Message: {}", e.getStatusCode(), e.getMessage());
+            if (e.getApiResponse() != null) {
+                log.error("API Response Content: {}", e.getApiResponse().getContent());
+                log.error("API Response Status Code: {}", e.getApiResponse().getStatusCode());
+            }
+            throw new IllegalStateException("Error de API de Mercado Pago [" + e.getStatusCode() + "]: " + e.getMessage(), e);
+        } catch (MPException e) {
+            log.error("MPException: {}", e.getMessage(), e);
+            throw new IllegalStateException("Error de Mercado Pago: " + e.getMessage(), e);
         } catch (Exception e) {
             log.error("Error inesperado al crear preferencia", e);
-            throw new IllegalStateException("Error inesperado creando preferencia", e);
+            throw new IllegalStateException("Error inesperado creando preferencia: " + e.getMessage(), e);
         }
     }
 

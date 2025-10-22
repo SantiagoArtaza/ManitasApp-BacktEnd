@@ -104,7 +104,7 @@ public class PagoController {
     @GetMapping("/health")
     @Operation(summary = "Estado de configuración de pagos")
     public ResponseEntity<Map<String, Object>> health() {
-        boolean hasPublicKey = publicKey != null && !publicKey.isBlank() && !"TU_PUBLIC_KEY".equalsIgnoreCase(publicKey);
+        boolean hasPublicKey = publicKey != null && !publicKey.isBlank();
         return ResponseEntity.ok(Map.of(
                 "publicKeyConfigured", hasPublicKey
         ));
