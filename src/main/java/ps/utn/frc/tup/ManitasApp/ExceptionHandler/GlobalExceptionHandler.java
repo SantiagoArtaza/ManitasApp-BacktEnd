@@ -13,57 +13,106 @@ import java.util.Map;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
+    /**
+     * Maneja errores de argumentos inválidos (por ejemplo, datos mal formados).
+     */
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handlerArgumentException(IllegalArgumentException ex)
-    {
-        return new ResponseEntity<String>(ex.getMessage(), HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                Map.of(
+                        "timestamp", LocalDateTime.now(),
+                        "status", 400,
+                        "code", "BAD_REQUEST",
+                        "message", ex.getMessage()
+                )
+        );
     }
 
+    /**
+     * Indisponibilidad de servicios externos (ej. Mercado Pago).
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegalState(IllegalStateException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+                Map.of(
+                        "timestamp", LocalDateTime.now(),
+                        "status", 503,
+                        "code", "SERVICE_UNAVAILABLE",
+                        "message", ex.getMessage()
+                )
+        );
+    }
+
+    /**
+     * Maneja errores genéricos de lógica de negocio o Runtime.
+     */
     @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<String> handlerRuntimeException(RuntimeException ex)
-    {
-        return new ResponseEntity<String>(ex.getMessage(),HttpStatus.BAD_GATEWAY);
+    public ResponseEntity<Map<String, Object>> handleRuntime(RuntimeException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(
+                Map.of(
+                        "timestamp", LocalDateTime.now(),
+                        "status", 502,
+                        "code", "RUNTIME_ERROR",
+                        "message", ex.getMessage()
+                )
+        );
     }
 
+    /**
+     * Maneja credenciales incorrectas durante la autenticación.
+     */
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Map<String, Object>> handleBadCredentials(BadCredentialsException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
                 Map.of(
                         "timestamp", LocalDateTime.now(),
                         "status", 401,
+                        "code", "BAD_CREDENTIALS",
                         "message", "Credenciales inválidas. Verifique su usuario y contraseña."
                 )
         );
     }
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
-                Map.of(
-                        "timestamp", LocalDateTime.now(),
-                        "status", 500,
-                        "message", ex.getMessage()
-                )
-        );
-    }
-
+    /**
+     * Maneja usuarios que existen pero aún no verificaron su correo electrónico.
+     */
     @ExceptionHandler(DisabledException.class)
     public ResponseEntity<Map<String, Object>> handleDisabledUser(DisabledException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
                 Map.of(
                         "timestamp", LocalDateTime.now(),
-                        "status", 403,
+                        "status", 401,
+                        "code", "USER_NOT_VERIFIED",
                         "message", ex.getMessage()
                 )
         );
     }
 
+    /**
+     * Maneja usuarios bloqueados o deshabilitados por el sistema o soporte.
+     */
     @ExceptionHandler(LockedException.class)
     public ResponseEntity<Map<String, Object>> handleLockedUser(LockedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
                 Map.of(
                         "timestamp", LocalDateTime.now(),
                         "status", 403,
+                        "code", "USER_DISABLED",
+                        "message", ex.getMessage()
+                )
+        );
+    }
+
+    /**
+     * Maneja cualquier otro error no previsto.
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                Map.of(
+                        "timestamp", LocalDateTime.now(),
+                        "status", 500,
+                        "code", "INTERNAL_ERROR",
                         "message", ex.getMessage()
                 )
         );
