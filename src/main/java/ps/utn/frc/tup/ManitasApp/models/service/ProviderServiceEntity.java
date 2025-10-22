@@ -9,6 +9,9 @@ import lombok.NoArgsConstructor;
 import ps.utn.frc.tup.ManitasApp.models.auth.User;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Entidad que representa la relación entre un prestador y un servicio ofrecido.
  *
@@ -64,12 +67,26 @@ public class ProviderServiceEntity {
     @JoinColumn(name = "provider_id")
     private User provider; // tu entidad de usuario con rol PRESTADOR
 
+    private String Title ;
+
+    private Tarifa tarifa ;
+
+    private BigDecimal price;
+
+    private Modalidad modalidad;
+
+    @OneToOne
+    @JoinColumn(name = "location_id")
+    private Location location;
+
+    @OneToMany(mappedBy = "providerService", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ProviderAvailabilityEntity> availabilities = new ArrayList<>();
+
     /** Descripción detallada del servicio ofrecido. */
     private String description;
 
-    /** Precio del servicio expresado en moneda local. */
-    private BigDecimal price;
-
     /** Indica si el servicio está activo (true) o deshabilitado (false). */
     private Boolean active;
+
+
 }

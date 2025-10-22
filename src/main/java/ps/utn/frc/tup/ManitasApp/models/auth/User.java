@@ -126,6 +126,26 @@ public class User implements UserDetails {
     private String resetToken;
 
     /**
+     * Devuelve el nombre de usuario utilizado para autenticación.
+     *
+     * @return el nombre de usuario.
+     */
+    @Override
+    public String getUsername() {
+        return username;
+    }
+
+    /**
+     * Devuelve la contraseña del usuario.
+     *
+     * @return la contraseña cifrada.
+     */
+    @Override
+    public String getPassword() {
+        return password;
+    }
+
+    /**
      * Devuelve las autoridades (roles) asociadas al usuario.
      *
      * @return lista con el rol del usuario como {@link SimpleGrantedAuthority}.
