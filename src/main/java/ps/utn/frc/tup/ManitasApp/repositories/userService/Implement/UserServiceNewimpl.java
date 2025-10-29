@@ -16,6 +16,29 @@ public class UserServiceNewimpl {
     private final UserServiceRepository userServiceRepository;
 
 
+    public UserServicesDTO getById(Long id) {
+        // Busca el servicio por ID
+        ProviderServiceEntity entity = userServiceRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Servicio no encontrado con id: " + id));
+
+        // Lo transformás en DTO
+        UserServicesDTO dto = UserServicesDTO.builder()
+                .id(entity.getId())
+                .subcategory(entity.getSubcategory())
+                .title(entity.getTitle())
+                .description(entity.getDescription())
+                .price(entity.getPrice())
+                .tarifa(entity.getTarifa())
+                .modalidad(entity.getModalidad())
+                .active(entity.getActive())
+                .provider(entity.getProvider())
+                .location(entity.getLocation())
+                .availabilities(entity.getAvailabilities())
+                .build();
+
+        return dto;
+    }
+
     public List<UserServicesDTO> getServicesUsers() {
 
 

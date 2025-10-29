@@ -37,15 +37,11 @@ public class UserServiceNew {
 
 
     @GetMapping(value = "id/{id}")
-    public ResponseEntity<ProviderServiceEntity> getServicebyId(@PathVariable Long id)
-    {
-        ProviderServiceEntity UserServicenew = userServiceRepository.getById(id);
-        if (UserServicenew==null)
-        {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(UserServicenew);
+    public ResponseEntity<UserServicesDTO> getServiceById(@PathVariable Long id) {
+        UserServicesDTO dto = userServiceNewimpl.getById(id);
+        return ResponseEntity.ok(dto);
     }
+
     @GetMapping(value = "/getallUserService")
     public ResponseEntity<List<UserServicesDTO>> getalluserService()
     {
