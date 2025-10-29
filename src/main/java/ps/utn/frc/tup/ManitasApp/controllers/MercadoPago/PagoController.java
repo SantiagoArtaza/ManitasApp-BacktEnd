@@ -46,7 +46,7 @@ public class PagoController {
                             schema = @Schema(implementation = CreatePreferenceRequest.class),
                             examples = @ExampleObject(
                                     name = "Ejemplo",
-                                    value = "{\n  \"titulo\": \"Servicio de plomería\",\n  \"descripcion\": \"Reparación de fuga en cocina\",\n  \"monto\": 15000.00,\n  \"referenciaExterna\": \"RESERVA_123\"\n}"
+                                    value = "{\n  \"titulo\": \"Servicio de plomería\",\n  \"descripcion\": \"Reparación de fuga en cocina\",\n  \"monto\": 15000.00,\n  \"providerServiceId\": 123\n}"
                             )
                     )
             )

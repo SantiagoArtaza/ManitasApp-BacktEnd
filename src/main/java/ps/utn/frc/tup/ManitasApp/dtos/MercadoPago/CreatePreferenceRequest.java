@@ -18,6 +18,9 @@ public class CreatePreferenceRequest {
     @Schema(example = "15000.00")
     private BigDecimal monto;
 
+    @Schema(description = "ID del ProviderService para enlazar con Mercado Pago", example = "123")
+    private Long providerServiceId; // ID de ProviderServiceEntity
+
     @Schema(description = "ID propio para relacionar el pago con tu dominio", example = "RESERVA_123")
     private String referenciaExterna; // ID de tu servicio/reserva
 }

@@ -1,9 +1,13 @@
 package ps.utn.frc.tup.ManitasApp.controllers.Services;
 
+import com.mercadopago.resources.preference.Preference;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import ps.utn.frc.tup.ManitasApp.dtos.MercadoPago.CreatePreferenceRequest;
+import ps.utn.frc.tup.ManitasApp.dtos.MercadoPago.PreferenceResponse;
 import ps.utn.frc.tup.ManitasApp.dtos.Service.ProviderServiceRequest;
 import ps.utn.frc.tup.ManitasApp.dtos.Service.ServiceGeneralRequest;
 import ps.utn.frc.tup.ManitasApp.dtos.Service.SubserviceRequest;
@@ -15,6 +19,7 @@ import ps.utn.frc.tup.ManitasApp.repositories.Services.ProviderServiceRepository
 import ps.utn.frc.tup.ManitasApp.repositories.Services.ServiceGeneralRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.Services.ServiceSubcategoryRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
+import ps.utn.frc.tup.ManitasApp.services.MercadoPago.MercadoPagoService;
 import ps.utn.frc.tup.ManitasApp.services.ServiciosPrestados.ServiceService;
 
 import java.util.List;
@@ -28,6 +33,7 @@ public class ServiceController {
     private final ServiceSubcategoryRepository subcategoryRepository;
     private final UserRepository userRepository;
     private final ProviderServiceRepository providerServiceRepository;
+    private final MercadoPagoService mercadoPagoService;
 
 
     @GetMapping("/general")
@@ -80,5 +86,36 @@ public class ServiceController {
                 .build();
 
         return ResponseEntity.status(HttpStatus.CREATED).body(providerServiceRepository.save(entity));
+    }
+
+    @PostMapping("/{serviceId}/contratar")
+    @Operation(summary = "Contratar un servicio y generar preferencia de pago en Mercado Pago")
+    public ResponseEntity<PreferenceResponse> contratarServicio(@PathVariable Long serviceId) {
+        // Buscar el servicio
+        ProviderServiceEntity service = providerServiceRepository.findById(serviceId)
+                .orElseThrow(() -> new RuntimeException("Servicio no encontrado con ID: " + serviceId));
+
+        // Validar que el servicio esté activo
+        if (!service.getActive()) {
+            throw new RuntimeException("El servicio no está disponible");
+        }
+
+        // Crear request para Mercado Pago
+        CreatePreferenceRequest mpRequest = CreatePreferenceRequest.builder()
+                .titulo(service.getTitle() != null ? service.getTitle() : "Servicio - " + service.getSubcategory().getName())
+                .descripcion(service.getDescription())
+                .monto(service.getPrice())
+                .providerServiceId(serviceId)
+                .build();
+
+        // Crear preferencia en Mercado Pago
+        Preference preference = mercadoPagoService.crearPreferencia(mpRequest);
+
+        // Construir respuesta
+        PreferenceResponse response = new PreferenceResponse();
+        response.setPreferenceId(preference.getId());
+        response.setInitPoint(preference.getInitPoint());
+
+        return ResponseEntity.ok(response);
     }
 }

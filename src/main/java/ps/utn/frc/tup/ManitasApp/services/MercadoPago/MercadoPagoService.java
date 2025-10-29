@@ -77,6 +77,12 @@ public class MercadoPagoService {
             throw new IllegalArgumentException("El monto debe ser mayor a 0");
         }
 
+        // Generar referencia externa usando el providerServiceId si está presente
+        String referenciaExterna = request.getReferenciaExterna();
+        if (request.getProviderServiceId() != null) {
+            referenciaExterna = "PS-" + request.getProviderServiceId();
+        }
+
         PreferenceClient client = new PreferenceClient();
 
         List<PreferenceItemRequest> items = new ArrayList<>();
@@ -98,7 +104,7 @@ public class MercadoPagoService {
         PreferenceRequest.PreferenceRequestBuilder builder = PreferenceRequest.builder()
                 .items(items)
                 .backUrls(backUrls)
-                .externalReference(request.getReferenciaExterna())
+                .externalReference(referenciaExterna)
                 .binaryMode(true);
         
         // Solo agregar autoReturn si está configurado (requiere URLs públicas)
