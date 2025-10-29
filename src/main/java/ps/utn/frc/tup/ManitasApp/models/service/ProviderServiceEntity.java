@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import ps.utn.frc.tup.ManitasApp.models.auth.User;
 
 import java.math.BigDecimal;
@@ -50,6 +51,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+
 public class ProviderServiceEntity {
     /** Identificador único del servicio ofrecido por el prestador. */
     @Id
@@ -64,7 +66,9 @@ public class ProviderServiceEntity {
 
     /** Usuario que ofrece el servicio (rol PRESTADOR). */
     @ManyToOne
+
     @JoinColumn(name = "provider_id")
+    @JsonIgnore
     private User provider; // tu entidad de usuario con rol PRESTADOR
 
     private String Title ;
@@ -75,11 +79,13 @@ public class ProviderServiceEntity {
 
     private Modalidad modalidad;
 
-    @OneToOne
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true, optional = false)
     @JoinColumn(name = "location_id")
+    @JsonIgnore
     private Location location;
 
     @OneToMany(mappedBy = "providerService", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
     private List<ProviderAvailabilityEntity> availabilities = new ArrayList<>();
 
     /** Descripción detallada del servicio ofrecido. */
