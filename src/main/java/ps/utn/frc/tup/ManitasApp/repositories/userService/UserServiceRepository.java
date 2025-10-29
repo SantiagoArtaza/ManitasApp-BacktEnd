@@ -11,8 +11,11 @@ import ps.utn.frc.tup.ManitasApp.models.auth.User;
 import ps.utn.frc.tup.ManitasApp.models.service.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public interface UserServiceRepository extends JpaRepository<ProviderServiceEntity, Long> {
+    @Query("SELECT ps FROM ProviderServiceEntity ps WHERE ps.subcategory.id = :subcategoryId")
+    List<ProviderServiceEntity> findBySubcategoryId(@Param("subcategoryId") Long subcategoryId);
 
     @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)
@@ -38,6 +41,8 @@ public interface UserServiceRepository extends JpaRepository<ProviderServiceEnti
                             @Param("description") String description,
                             @Param("active") Boolean active);
 }
+
+
 
 
 

@@ -56,6 +56,17 @@ public class UserServiceNew {
         }
         return ResponseEntity.ok(UserServicenew);
     }
+
+    @GetMapping(value = "getBySubcategory/{id}")
+    public ResponseEntity<List<UserServicesDTO>> getBySubcategory(@PathVariable Long id)
+    {
+        List<UserServicesDTO> UserServicenew =userServiceNewimpl.getServicesUsersbySubcategory(id);
+        if (UserServicenew==null)
+        {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(UserServicenew);
+    }
     @PutMapping()
     @Transactional
     public ResponseEntity<ProviderServiceEntity> upsertUserService(@RequestBody ProviderService request) {
