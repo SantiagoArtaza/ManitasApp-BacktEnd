@@ -67,6 +67,7 @@ public class UserService {
                     .verificationToken(user.getVerificationToken())
                     .isVerified(user.isVerified())
                     .resetToken(user.getResetToken())
+                    .createdAt(user.getCreatedAt())
                     .build();
             return userDTO;
         }
@@ -95,6 +96,7 @@ public class UserService {
                     .verificationToken(user.getVerificationToken())
                     .isVerified(user.isVerified())
                     .resetToken(user.getResetToken())
+                    .createdAt(user.getCreatedAt())
                     .build();
             return userDTO;
         }
@@ -140,6 +142,7 @@ public class UserService {
                         .verificationToken(user.getVerificationToken())
                         .isVerified(user.isVerified())
                         .resetToken(user.getResetToken())
+                        .createdAt(user.getCreatedAt())
                         .build();
 
                 userDTOs.add(userDTO);
@@ -173,6 +176,7 @@ public class UserService {
                     .verificationToken(user.getVerificationToken())
                     .isVerified(user.isVerified())
                     .resetToken(user.getResetToken())
+                    .createdAt(user.getCreatedAt())
                     .build();
         }
         return null;
@@ -242,6 +246,7 @@ public class UserService {
                 .verificationToken(user.getVerificationToken())
                 .isVerified(user.isVerified())
                 .resetToken(user.getResetToken())
+                .createdAt(user.getCreatedAt())
                 .build();
     }
 
@@ -325,6 +330,7 @@ public class UserService {
                 .verificationToken(user.getVerificationToken())
                 .isVerified(user.isVerified())
                 .resetToken(user.getResetToken())
+                .createdAt(user.getCreatedAt())
                 .build();
     }
 

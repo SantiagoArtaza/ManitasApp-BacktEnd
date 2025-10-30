@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -28,4 +30,6 @@ public class UserDTO {
 
     @Column(name = "reset_token")
     private String resetToken;
+
+    private LocalDateTime createdAt;
 }

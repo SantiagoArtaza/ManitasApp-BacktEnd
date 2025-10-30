@@ -9,6 +9,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -42,6 +43,7 @@ import java.util.List;
  *   <li><b>verificationToken:</b> Token usado para verificar la cuenta.</li>
  *   <li><b>isVerified:</b> Indica si el correo del usuario fue verificado.</li>
  *   <li><b>resetToken:</b> Token utilizado para la recuperación de contraseña.</li>
+ *   <li><b>createdAt:</b> Fecha y hora de creación del usuario.</li>
  * </ul>
  *
  * <h3>Integración con Spring Security:</h3>
@@ -124,6 +126,21 @@ public class User implements UserDetails {
     /** Token utilizado para la recuperación de contraseña. */
     @Column(name = "reset_token")
     private String resetToken;
+
+    /** Fecha y hora de creación del usuario. */
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    /**
+     * Método que se ejecuta antes de persistir el usuario en la base de datos.
+     * Establece automáticamente la fecha de creación si no está definida.
+     */
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 
     /**
      * Devuelve el nombre de usuario utilizado para autenticación.
