@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import ps.utn.frc.tup.ManitasApp.models.auth.Role;
 import ps.utn.frc.tup.ManitasApp.models.auth.User;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Integer> {
@@ -40,5 +41,10 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     boolean existsByEmail(String email);
 
     boolean existsByUsername(String username);
+
+    // Métodos para reportes
+    long countByRole(Role role);
+
+    List<User> findByRole(Role role);
 
 }
