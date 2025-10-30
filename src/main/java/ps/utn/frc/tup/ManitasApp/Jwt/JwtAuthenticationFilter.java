@@ -31,8 +31,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
 
+        System.out.println("\n=== JWT FILTER DEBUG ===");
+        System.out.println("Request URI: " + request.getRequestURI());
+        System.out.println("Method: " + request.getMethod());
+        System.out.println("Authorization Header: " + request.getHeader(HttpHeaders.AUTHORIZATION));
+
         // 👇 1. Ignorar preflight CORS
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            System.out.println("OPTIONS request - skipping auth");
             response.setStatus(HttpServletResponse.SC_OK);
             filterChain.doFilter(request, response);
             return;
@@ -43,16 +49,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         final String username;
 
         if (token == null) {
+            System.out.println("No token found - proceeding without auth");
             filterChain.doFilter(request, response);
             return;
         }
+        
+        System.out.println("Token found: " + token.substring(0, Math.min(20, token.length())) + "...");
 
         username = jwtService.getUsernameFromToken(token);
+        System.out.println("Username from token: " + username);
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+            System.out.println("User loaded: " + userDetails.getUsername());
 
             if (jwtService.isTokenValid(token, userDetails)) {
+                System.out.println("Token is VALID - setting authentication");
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(
                                 userDetails,
@@ -62,9 +74,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
+            } else {
+                System.out.println("Token is INVALID");
             }
         }
-
+        
+        System.out.println("=== END JWT FILTER ===\n");
         filterChain.doFilter(request, response);
     }
 

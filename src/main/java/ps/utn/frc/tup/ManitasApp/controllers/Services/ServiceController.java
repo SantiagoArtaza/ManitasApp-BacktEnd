@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ps.utn.frc.tup.ManitasApp.dtos.MercadoPago.CreatePreferenceRequest;
 import ps.utn.frc.tup.ManitasApp.dtos.MercadoPago.PreferenceResponse;
@@ -117,5 +118,25 @@ public class ServiceController {
         response.setInitPoint(preference.getInitPoint());
 
         return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/{serviceId}/deactivate")
+    @Operation(summary = "Desactivar un servicio de forma lógica")
+    public ResponseEntity<ProviderServiceEntity> deactivateService(
+            @PathVariable Long serviceId) {
+        
+        // Modo sin autenticación - permite desactivar cualquier servicio
+        ProviderServiceEntity deactivatedService = serviceService.deactivateServiceWithoutAuth(serviceId);
+        return ResponseEntity.ok(deactivatedService);
+    }
+
+    @PutMapping("/{serviceId}/activate")
+    @Operation(summary = "Activar un servicio que estaba desactivado")
+    public ResponseEntity<ProviderServiceEntity> activateService(
+            @PathVariable Long serviceId) {
+        
+        // Modo sin autenticación - permite activar cualquier servicio
+        ProviderServiceEntity activatedService = serviceService.activateServiceWithoutAuth(serviceId);
+        return ResponseEntity.ok(activatedService);
     }
 }
