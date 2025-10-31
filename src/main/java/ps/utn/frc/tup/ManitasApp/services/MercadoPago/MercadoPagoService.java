@@ -42,15 +42,20 @@ public class MercadoPagoService {
     @Value("${mercadopago.notification.url:}")
     private String notificationUrl;
 
-    @PostConstruct
-    public void init() {
-        if (accessToken != null && !accessToken.isBlank()) {
-            MercadoPagoConfig.setAccessToken(accessToken);
-            log.info("Mercado Pago configurado correctamente");
-        } else {
-            log.warn("Mercado Pago access token no configurado. Endpoints reales devolverán error.");
-        }
-    }
+	@PostConstruct
+	public void init() {
+		if (accessToken != null && !accessToken.isBlank()) {
+			MercadoPagoConfig.setAccessToken(accessToken);
+			log.info("Mercado Pago configurado correctamente");
+		} else {
+			log.warn("Mercado Pago access token no configurado. Endpoints reales devolverán error.");
+		}
+		log.info("Back URLs configuradas:");
+		log.info("  Success: {}", backUrlSuccess);
+		log.info("  Failure: {}", backUrlFailure);
+		log.info("  Pending: {}", backUrlPending);
+		log.info("  AutoReturn: {}", autoReturn);
+	}
 
     public Preference crearPreferencia(CreatePreferenceRequest request) {
         // Validaciones de configuración
@@ -95,22 +100,32 @@ public class MercadoPagoService {
                 .build();
         items.add(item);
 
-        PreferenceBackUrlsRequest backUrls = PreferenceBackUrlsRequest.builder()
-                .success(backUrlSuccess)
-                .failure(backUrlFailure)
-                .pending(backUrlPending)
-                .build();
+		// Usar URLs hardcoded si las del .env no funcionan
+		String successUrl = (backUrlSuccess != null && !backUrlSuccess.isBlank()) 
+			? backUrlSuccess : "http://localhost:4200/dashboard/payment-success";
+		String failureUrl = (backUrlFailure != null && !backUrlFailure.isBlank()) 
+			? backUrlFailure : "http://localhost:4200/dashboard/payment-failure";
+		String pendingUrl = (backUrlPending != null && !backUrlPending.isBlank()) 
+			? backUrlPending : "http://localhost:4200/dashboard/payment-pending";
+		
+		log.info("Usando back_urls: success={}, failure={}, pending={}", successUrl, failureUrl, pendingUrl);
+		
+		PreferenceBackUrlsRequest backUrls = PreferenceBackUrlsRequest.builder()
+				.success(successUrl)
+				.failure(failureUrl)
+				.pending(pendingUrl)
+				.build();
 
-        PreferenceRequest.PreferenceRequestBuilder builder = PreferenceRequest.builder()
-                .items(items)
-                .backUrls(backUrls)
-                .externalReference(referenciaExterna)
-                .binaryMode(true);
-        
-        // Solo agregar autoReturn si está configurado (requiere URLs públicas)
-        if (autoReturn != null && !autoReturn.isBlank()) {
-            builder.autoReturn(autoReturn);
-        }
+		PreferenceRequest.PreferenceRequestBuilder builder = PreferenceRequest.builder()
+				.items(items)
+				.backUrls(backUrls)
+				.externalReference(referenciaExterna);
+		
+		// Solo agregar autoReturn si está configurado (requiere URLs públicas)
+		// COMENTADO TEMPORALMENTE - autoReturn requiere URLs públicas y puede causar problemas en localhost
+		// if (autoReturn != null && !autoReturn.isBlank()) {
+		// 	builder.autoReturn(autoReturn);
+		// }
 
         if (notificationUrl != null && !notificationUrl.isBlank()) {
             builder.notificationUrl(notificationUrl);
