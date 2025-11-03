@@ -152,10 +152,23 @@ public class MercadoPagoService {
     }
 
     public Payment obtenerPago(Long paymentId) {
+
         try {
-            PaymentClient client = new PaymentClient();
-            return client.get(paymentId);
+            log.info("Intentando obtener información del pago en Mercado Pago: {}", paymentId);
+
+            PaymentClient paymentClient = new PaymentClient();
+            Payment payment = paymentClient.get(paymentId);
+
+            log.info("Pago obtenido correctamente: id={}, status={}, monto={}",
+                    payment.getId(), payment.getStatus(), payment.getTransactionAmount());
+            return payment;
+
+        } catch (MPApiException e) {
+            log.error("❌ Error al consultar pago {} en Mercado Pago. Respuesta API: {}",
+                    paymentId, e.getApiResponse() != null ? e.getApiResponse().getContent() : "sin respuesta", e);
+            throw new RuntimeException("Error al obtener pago", e);
         } catch (Exception e) {
+            log.error("❌ Error inesperado al obtener pago {}", paymentId, e);
             throw new RuntimeException("Error al obtener pago", e);
         }
     }
