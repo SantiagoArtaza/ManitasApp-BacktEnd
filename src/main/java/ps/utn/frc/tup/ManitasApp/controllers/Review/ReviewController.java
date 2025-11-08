@@ -70,4 +70,16 @@ public class ReviewController {
                 .toList();
         return ResponseEntity.ok(reviews);
     }
+
+    @GetMapping(value = "getbyid/{providerId}")
+    public ResponseEntity<List<ReviewsEntity>> getAllReviewsByProvider(@PathVariable Long providerId) {
+
+        List<ReviewsEntity> reviews = reviewsRepository.findByproviderId(providerId)
+                .stream()
+                .filter(ReviewsEntity::getActive)  // opcional: solo activas
+                .toList();
+        return ResponseEntity.ok(reviews);
+
+
+    }
 }
