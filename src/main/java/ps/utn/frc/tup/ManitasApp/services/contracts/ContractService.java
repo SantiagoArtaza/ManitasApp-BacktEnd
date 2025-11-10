@@ -33,7 +33,7 @@ public class ContractService {
         if (request.getServiceId() == null || request.getAvailabilityIds() == null || request.getAvailabilityIds().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "serviceId y availabilityIds son obligatorios");
         }
-
+        System.out.println( request);
         ProviderServiceEntity service = providerServiceRepository.findById(request.getServiceId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Servicio no encontrado"));
 
@@ -85,6 +85,9 @@ public class ContractService {
                     .build());
         }
 
+        System.out.println( request);
+        System.out.println( request);
+        System.out.println( request);
         // Guardar cambios en el servicio (availabilities actualizadas)
         providerServiceRepository.save(service);
 

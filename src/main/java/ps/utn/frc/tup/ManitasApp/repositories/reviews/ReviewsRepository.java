@@ -12,21 +12,33 @@ import java.util.List;
 @Repository
 public interface ReviewsRepository extends JpaRepository<ReviewsEntity, Long> {
 
-    @Query("SELECT ps FROM ReviewsEntity ps WHERE ps.provider.id = :providerId")
-    List<ReviewsEntity> findByproviderId(@Param("providerId") Long providerId);
+    @Query("SELECT r FROM ReviewsEntity r WHERE r.provider.id = :providerId")
+    List<ReviewsEntity> findByProviderId(@Param("providerId") Long providerId);
 
+
+    @Query("SELECT r FROM ReviewsEntity r WHERE r.service.id = :serviceId")
+    List<ReviewsEntity> findByServiceId(@Param("serviceId") Long serviceId);
 
     @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """
       UPDATE reviews
-         SET review = :review,
+         SET 
+             provider=:provider,
+             reviewer=:reviewer,
+             service=:service,
+             review = :review,
              stars  = :stars,
              active = :active
        WHERE id = :id
       """, nativeQuery = true)
     int updateServiceNative(@Param("id") Long id,
+                            @Param("provider")String provider,
+                            @Param("reviewer")String reviewer,
+                            @Param("service")String service,
                             @Param("review") String review,
                             @Param("stars") Long stars,
-                            @Param("active") Boolean active);
+                            @Param("active") Boolean active
+                           );
+
 }

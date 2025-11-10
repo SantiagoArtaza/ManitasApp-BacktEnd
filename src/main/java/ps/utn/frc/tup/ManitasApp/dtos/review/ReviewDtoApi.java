@@ -13,6 +13,7 @@ public class ReviewDtoApi {
     private Long id;
     private String provider;
     private String reviewer;
+    private Long service;
     private String review;
     private Long stars;
     private Boolean active;

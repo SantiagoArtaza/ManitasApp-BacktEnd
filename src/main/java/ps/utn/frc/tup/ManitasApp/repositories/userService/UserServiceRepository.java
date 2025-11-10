@@ -12,10 +12,9 @@ import ps.utn.frc.tup.ManitasApp.models.service.*;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 public interface UserServiceRepository extends JpaRepository<ProviderServiceEntity, Long> {
-
-
     @Query("SELECT ps FROM ProviderServiceEntity ps WHERE ps.subcategory.id = :subcategoryId")
     List<ProviderServiceEntity> findBySubcategoryId(@Param("subcategoryId") Long subcategoryId);
 

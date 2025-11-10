@@ -6,25 +6,27 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import ps.utn.frc.tup.ManitasApp.dtos.review.ReviewDto;
 import ps.utn.frc.tup.ManitasApp.dtos.review.ReviewDtoApi;
 import ps.utn.frc.tup.ManitasApp.models.auth.User;
 import ps.utn.frc.tup.ManitasApp.models.review.ReviewsEntity;
+import ps.utn.frc.tup.ManitasApp.models.service.ProviderServiceEntity;
 import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.reviews.ReviewsRepository;
+import ps.utn.frc.tup.ManitasApp.repositories.userService.UserServiceRepository;
+import ps.utn.frc.tup.ManitasApp.services.reviews.ReviewsService;
 
 import java.util.List;
 
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/v1/reviews")
 public class ReviewController {
 
     private final UserRepository userRepository;
     private final ReviewsRepository reviewsRepository;
-
-    public ReviewController(UserRepository userRepository, ReviewsRepository reviewsRepository) {
-        this.userRepository = userRepository;
-        this.reviewsRepository = reviewsRepository;
-    }
+    private final ReviewsService reviewsService;
+    private final UserServiceRepository userServiceRepository;
 
     @jakarta.annotation.PostConstruct
     void check() {
@@ -39,6 +41,10 @@ public class ReviewController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Provider no encontrado"));
         User reviewer = userRepository.findByUsername(request.getReviewer())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reviewer no encontrado"));
+        ProviderServiceEntity providerServiceEntity = userServiceRepository.findById(request.getService())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Provider no encontrado"));
+
+
 
         boolean isCreate = (request.getId() == null || request.getId() == 0);
 
@@ -46,6 +52,7 @@ public class ReviewController {
                 ? ReviewsEntity.builder()
                 .provider(provider)
                 .reviewer(reviewer)
+                .service(providerServiceEntity)
                 .review(request.getReview())
                 .stars(request.getStars())
                 .active(Boolean.TRUE.equals(request.getActive()))
@@ -65,19 +72,33 @@ public class ReviewController {
     @GetMapping
     public ResponseEntity<List<ReviewsEntity>> getAllReviews() {
         List<ReviewsEntity> reviews = reviewsRepository.findAll()
+
                 .stream()
                 .filter(ReviewsEntity::getActive)  // opcional: solo activas
                 .toList();
+        System.out.println(">>> reviewsRepository = " + reviewsRepository);
+        System.out.println(">>> reviewsRepository = " + reviews);
         return ResponseEntity.ok(reviews);
     }
 
-    @GetMapping(value = "getbyid/{providerId}")
-    public ResponseEntity<List<ReviewsEntity>> getAllReviewsByProvider(@PathVariable Long providerId) {
+    @GetMapping(value = "getbyidprovider/{providerId}")
+    public ResponseEntity<List<ReviewDto>> getAllReviewsByProvider(@PathVariable Long providerId) {
 
-        List<ReviewsEntity> reviews = reviewsRepository.findByproviderId(providerId)
-                .stream()
-                .filter(ReviewsEntity::getActive)  // opcional: solo activas
+        List<ReviewDto> reviews = reviewsService.findReviewByProviderId(providerId)
+                .stream()// opcional: solo activas
                 .toList();
+        System.out.println(">>> reviewsRepository = " + reviews);
+        return ResponseEntity.ok(reviews);
+
+
+    }
+    @GetMapping(value = "getbyidservice/{serviceId}")
+    public ResponseEntity<List<ReviewDto>> getAllReviewsByservice(@PathVariable Long serviceId) {
+
+        List<ReviewDto> reviews = reviewsService.findReviewByServiceId(serviceId)
+                .stream()// opcional: solo activas
+                .toList();
+        System.out.println(">>> reviewsRepository = " + reviews);
         return ResponseEntity.ok(reviews);
 
 

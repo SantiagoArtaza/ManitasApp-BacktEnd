@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import ps.utn.frc.tup.ManitasApp.models.auth.User;
+import ps.utn.frc.tup.ManitasApp.models.service.ProviderServiceEntity;
 
 @Entity
 @Table(name = "reviews")
@@ -30,6 +31,11 @@ public class ReviewsEntity {
     @JoinColumn(name = "reviewer_id")
     @JsonIgnore
     private User reviewer;
+
+    @ManyToOne
+    @JoinColumn(name = "service_id")
+    @JsonIgnore
+    private ProviderServiceEntity service;
 
     private String review;
 
