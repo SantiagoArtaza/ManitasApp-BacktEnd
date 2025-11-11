@@ -29,6 +29,7 @@ public interface UserServiceRepository extends JpaRepository<ProviderServiceEnti
              modalidad      = :modalidad,
              location_id    = :locationId,
              description    = :description,
+             archive        = :archive,
              active         = :active
        WHERE id = :id
       """, nativeQuery = true)
@@ -40,6 +41,7 @@ public interface UserServiceRepository extends JpaRepository<ProviderServiceEnti
                             @Param("modalidad") String modalidad,
                             @Param("locationId") Long locationId,
                             @Param("description") String description,
+                            @Param("archive") String archive,
                             @Param("active") Boolean active);
 }
 

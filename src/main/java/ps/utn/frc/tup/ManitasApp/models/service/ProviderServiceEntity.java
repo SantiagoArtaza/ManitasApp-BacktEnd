@@ -91,6 +91,8 @@ public class ProviderServiceEntity {
     /** Descripción detallada del servicio ofrecido. */
     private String description;
 
+    private String archive;
+
     /** Indica si el servicio está activo (true) o deshabilitado (false). */
     private Boolean active;
 

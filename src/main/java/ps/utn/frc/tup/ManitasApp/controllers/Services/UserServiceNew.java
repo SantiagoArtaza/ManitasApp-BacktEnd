@@ -92,6 +92,7 @@ public class UserServiceNew {
                     .tarifa(request.getTarifa())
                     .price(request.getPrice())
                     .modalidad(request.getModalidad())
+                    .archive(request.getArchive())
                     .location(location)
                     .description(request.getDescription())
                     .active(request.getActive())
@@ -130,6 +131,7 @@ public class UserServiceNew {
             entity.setDescription(request.getDescription());
             entity.setActive(request.getActive());
             entity.setTitle(request.getTitle());  // si mantienes "Title" con T mayúscula, usa setTitle como ya tienes
+            entity.setArchive(request.getArchive());
 
             // Location (mismo objeto por cascade; si no existe, crea)
             Location loc = entity.getLocation();

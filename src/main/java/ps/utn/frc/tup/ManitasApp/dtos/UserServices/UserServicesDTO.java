@@ -23,6 +23,7 @@ public class UserServicesDTO {
     private Tarifa tarifa;
     private Modalidad modalidad;
     private Boolean active;
+    private String archive;
 
     // Info del prestador
     private User provider;

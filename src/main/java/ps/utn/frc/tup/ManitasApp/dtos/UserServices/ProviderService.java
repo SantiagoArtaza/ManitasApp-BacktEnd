@@ -28,4 +28,5 @@ public class ProviderService {
     private List<ProviderAvailabilityEntity> availabilities;
     private String description;
     private Boolean active;
+    private String archive;
 }
