@@ -48,5 +48,26 @@ public class ServiceContractEntity {
 
     private String status; // PENDIENTE / CONFIRMADO / CANCELADO
     private String paymentReference; // opcional
-}
 
+    /** Motivo de cancelación cuando status = CANCELADO */
+    private String cancellationReason;
+
+    /** Fecha/hora de cancelación */
+    private LocalDateTime canceledAt;
+
+    /** Usuario que realizó la cancelación (opcional) */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "canceled_by_user_id")
+    private User canceledBy;
+
+    /** Baja lógica del contrato en listados del cliente */
+    private Boolean archived;
+
+    /** Fecha/hora de finalización del servicio */
+    private LocalDateTime completedAt;
+
+    /** Usuario que marcó como completado (opcional) */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "completed_by_user_id")
+    private User completedBy;
+}

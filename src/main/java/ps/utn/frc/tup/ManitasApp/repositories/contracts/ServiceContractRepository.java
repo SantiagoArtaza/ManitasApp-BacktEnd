@@ -4,10 +4,15 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import ps.utn.frc.tup.ManitasApp.models.contracts.ServiceContractEntity;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Repository
 public interface ServiceContractRepository extends JpaRepository<ServiceContractEntity, Long> {
-    List<ServiceContractEntity> findByProviderService_Id(Long providerServiceId);
-}
+    List<ServiceContractEntity> findByCustomerId(Integer customer_id);
 
+    List<ServiceContractEntity> findByProviderService_IdAndBookedDate(Long providerServiceId, LocalDate bookedDate);
+
+    List<ServiceContractEntity> findByCustomerIdAndArchivedFalse(Integer customer_id);
+
+}
