@@ -11,6 +11,8 @@ import ps.utn.frc.tup.ManitasApp.repositories.PaymentRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.contracts.ServiceContractRepository;
 import ps.utn.frc.tup.ManitasApp.models.contracts.ServiceContractEntity;
 import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
+import ps.utn.frc.tup.ManitasApp.services.notifications.NotificationsService;
+import ps.utn.frc.tup.ManitasApp.models.notifications.Notification;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -32,6 +34,8 @@ public class WebhookService {
     
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private NotificationsService notificationsService;
     
     /**
      * Procesa la notificación del webhook de Mercado Pago
@@ -209,6 +213,37 @@ public class WebhookService {
                         }
                         contractRepository.save(contract);
                         log.info("Contrato {} marcado como CONFIRMADO por pago {}", contractId, mpPayment.getId());
+
+                        // Notificaciones: cliente (payment_made) y prestador (payment_received)
+                        try {
+                            String serviceTitle = contract.getProviderService() != null ? contract.getProviderService().getTitle() : "Servicio";
+                            String customerUsername = contract.getCustomer() != null ? contract.getCustomer().getUsername() : null;
+                            String providerUsername = contract.getProviderService() != null && contract.getProviderService().getProvider() != null
+                                    ? contract.getProviderService().getProvider().getUsername() : null;
+
+                            if (customerUsername != null) {
+                                notificationsService.create(
+                                        customerUsername,
+                                        "payment_made",
+                                        "Pago realizado",
+                                        "Abonaste el servicio: " + serviceTitle,
+                                        "client",
+                                        mpPayment.getExternalReference()
+                                );
+                            }
+                            if (providerUsername != null) {
+                                notificationsService.create(
+                                        providerUsername,
+                                        "payment_received",
+                                        "Pago acreditado",
+                                        "Te acreditaron: " + serviceTitle,
+                                        "provider",
+                                        mpPayment.getExternalReference()
+                                );
+                            }
+                        } catch (Exception ex) {
+                            log.warn("No se pudieron crear notificaciones de pago aprobado", ex);
+                        }
                     }
                 });
             } else {
@@ -243,11 +278,40 @@ public class WebhookService {
         log.info("Pago rechazado - External Reference: {}, Razón: {}", 
                  mpPayment.getExternalReference(), 
                  mpPayment.getStatusDetail());
-        
-        // Aquí puedes agregar lógica de negocio:
-        // - Enviar email notificando el rechazo
-        // - Sugerir método de pago alternativo
-        // - Registrar intento fallido
+        try {
+            Long contractId = parseContractId(mpPayment.getExternalReference());
+            if (contractId != null) {
+                contractRepository.findById(contractId).ifPresent(contract -> {
+                    String serviceTitle = contract.getProviderService() != null ? contract.getProviderService().getTitle() : "Servicio";
+                    String customerUsername = contract.getCustomer() != null ? contract.getCustomer().getUsername() : null;
+                    String providerUsername = contract.getProviderService() != null && contract.getProviderService().getProvider() != null
+                            ? contract.getProviderService().getProvider().getUsername() : null;
+
+                    if (customerUsername != null) {
+                        notificationsService.create(
+                                customerUsername,
+                                "payment_canceled",
+                                "Pago rechazado",
+                                "Tu pago fue rechazado para: " + serviceTitle,
+                                "client",
+                                mpPayment.getStatusDetail()
+                        );
+                    }
+                    if (providerUsername != null) {
+                        notificationsService.create(
+                                providerUsername,
+                                "payment_canceled",
+                                "Pago rechazado del cliente",
+                                "El pago del cliente fue rechazado: " + serviceTitle,
+                                "provider",
+                                mpPayment.getStatusDetail()
+                        );
+                    }
+                });
+            }
+        } catch (Exception e) {
+            log.warn("No se pudieron crear notificaciones de pago rechazado", e);
+        }
     }
     
     /**

@@ -15,6 +15,7 @@ import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.reviews.ReviewsRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.userService.UserServiceRepository;
 import ps.utn.frc.tup.ManitasApp.services.reviews.ReviewsService;
+import ps.utn.frc.tup.ManitasApp.services.notifications.NotificationsService;
 
 import java.util.List;
 
@@ -27,6 +28,7 @@ public class ReviewController {
     private final ReviewsRepository reviewsRepository;
     private final ReviewsService reviewsService;
     private final UserServiceRepository userServiceRepository;
+    private final NotificationsService notificationsService;
 
     @jakarta.annotation.PostConstruct
     void check() {
@@ -67,6 +69,24 @@ public class ReviewController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review no encontrada"));
 
         ReviewsEntity saved = reviewsRepository.save(entity);
+
+        // Notificar al prestador cuando recibe una reseña (solo creación)
+        try {
+            if (isCreate && provider != null) {
+                String providerUsername = provider.getUsername();
+                String reviewerUsername = reviewer != null ? reviewer.getUsername() : "Un cliente";
+                String serviceTitle = providerServiceEntity != null ? providerServiceEntity.getTitle() : "tu servicio";
+                notificationsService.create(
+                        providerUsername,
+                        "new_review",
+                        "Nueva reseña",
+                        reviewerUsername + " opinó sobre " + serviceTitle,
+                        "provider",
+                        String.valueOf(saved.getId())
+                );
+            }
+        } catch (Exception ignored) {}
+
         return new ResponseEntity<>(saved, isCreate ? HttpStatus.CREATED : HttpStatus.OK);
     }
     @GetMapping

@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import ps.utn.frc.tup.ManitasApp.services.notifications.NotificationsService;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -181,6 +182,9 @@ public class ContractService {
                         .id(contract.getId())
                         .serviceId(contract.getProviderService().getId())
                         .customerId(contract.getCustomer() != null ? contract.getCustomer().getId() : null)
+                        .customerUsername(contract.getCustomer() != null ? contract.getCustomer().getUsername() : null)
+                        .customerEmail(contract.getCustomer() != null ? contract.getCustomer().getEmail() : null)
+                        .customerTel(contract.getCustomer() != null ? contract.getCustomer().getTel() : null)
                         .bookedDate(contract.getBookedDate())
                         .bookedDayOfWeek(contract.getBookedDayOfWeek() != null ? contract.getBookedDayOfWeek().name() : null)
                         .startTime(contract.getStartTime())
@@ -219,6 +223,9 @@ public class ContractService {
                 .id(entity.getId())
                 .serviceId(entity.getProviderService().getId())
                 .customerId(entity.getCustomer() != null ? entity.getCustomer().getId() : null)
+                .customerUsername(entity.getCustomer() != null ? entity.getCustomer().getUsername() : null)
+                .customerEmail(entity.getCustomer() != null ? entity.getCustomer().getEmail() : null)
+                .customerTel(entity.getCustomer() != null ? entity.getCustomer().getTel() : null)
                 .bookedDate(entity.getBookedDate())
                 .bookedDayOfWeek(entity.getBookedDayOfWeek() != null ? entity.getBookedDayOfWeek().name() : null)
                 .startTime(entity.getStartTime())
@@ -242,6 +249,8 @@ public class ContractService {
                 .build();
     }
 
+    private final NotificationsService notificationsService;
+
     public ContractResponse cancelContract(Long contractId, String reason, Integer canceledById) {
         if (reason == null || reason.trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El motivo de cancelación es obligatorio");
@@ -258,6 +267,40 @@ public class ContractService {
             userRepository.findById(canceledById).ifPresent(entity::setCanceledBy);
         }
         entity = contractRepository.save(entity);
+
+        // Notificaciones por cancelación
+        try {
+            String serviceTitle = entity.getProviderService() != null ? entity.getProviderService().getTitle() : "Servicio";
+            String customerUsername = entity.getCustomer() != null ? entity.getCustomer().getUsername() : null;
+            String providerUsername = entity.getProviderService() != null && entity.getProviderService().getProvider() != null
+                    ? entity.getProviderService().getProvider().getUsername() : null;
+            String whoCanceled = null;
+            if (entity.getCanceledBy() != null) {
+                whoCanceled = entity.getCanceledBy().getUsername();
+            }
+            if (customerUsername != null) {
+                notificationsService.create(
+                        customerUsername,
+                        "payment_canceled",
+                        "Servicio cancelado",
+                        (whoCanceled != null ? (whoCanceled + " ") : "") + "canceló el servicio: " + serviceTitle,
+                        "client",
+                        reason
+                );
+            }
+            if (providerUsername != null) {
+                notificationsService.create(
+                        providerUsername,
+                        "payment_canceled",
+                        "Servicio cancelado",
+                        (whoCanceled != null ? (whoCanceled + " ") : "El cliente ") + "canceló el servicio: " + serviceTitle,
+                        "provider",
+                        reason
+                );
+            }
+        } catch (Exception e) {
+            // No romper flujo por notificaciones
+        }
 
         return ContractResponse.builder()
                 .id(entity.getId())
@@ -339,6 +382,9 @@ public class ContractService {
                 .id(entity.getId())
                 .serviceId(entity.getProviderService().getId())
                 .customerId(entity.getCustomer() != null ? entity.getCustomer().getId() : null)
+                .customerUsername(entity.getCustomer() != null ? entity.getCustomer().getUsername() : null)
+                .customerEmail(entity.getCustomer() != null ? entity.getCustomer().getEmail() : null)
+                .customerTel(entity.getCustomer() != null ? entity.getCustomer().getTel() : null)
                 .bookedDate(entity.getBookedDate())
                 .bookedDayOfWeek(entity.getBookedDayOfWeek() != null ? entity.getBookedDayOfWeek().name() : null)
                 .startTime(entity.getStartTime())
