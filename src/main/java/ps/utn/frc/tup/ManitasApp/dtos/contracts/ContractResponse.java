@@ -16,6 +16,9 @@ public class ContractResponse {
     private Long id;
     private Long serviceId;
     private Integer customerId;
+    private String customerUsername;
+    private String customerEmail;
+    private String customerTel;
     private LocalDate bookedDate;
     private String bookedDayOfWeek;
     private LocalTime startTime;
