@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import ps.utn.frc.tup.ManitasApp.models.service.ProviderServiceEntity;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface ProviderServiceRepository extends JpaRepository<ProviderServiceEntity,Long> {
@@ -14,4 +15,7 @@ public interface ProviderServiceRepository extends JpaRepository<ProviderService
 
     @Query("SELECT ps FROM ProviderServiceEntity ps WHERE ps.id = :serviceId AND ps.provider.id = :providerId")
     Optional<ProviderServiceEntity> findByIdAndProviderId(@Param("serviceId") Long serviceId, @Param("providerId") Integer providerId);
+
+    @Query("SELECT ps FROM ProviderServiceEntity ps WHERE ps.provider.id = :providerId")
+    List<ProviderServiceEntity> findByProviderId(@Param("providerId") Integer providerId);
 }

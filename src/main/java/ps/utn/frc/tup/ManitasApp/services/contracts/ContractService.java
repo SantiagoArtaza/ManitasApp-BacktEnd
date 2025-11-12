@@ -16,6 +16,7 @@ import ps.utn.frc.tup.ManitasApp.models.service.DayOfWeek;
 import ps.utn.frc.tup.ManitasApp.repositories.Services.ProviderServiceRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.contracts.ServiceContractRepository;
+import ps.utn.frc.tup.ManitasApp.repositories.PaymentRepository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,6 +24,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +33,7 @@ public class ContractService {
     private final ProviderServiceRepository providerServiceRepository;
     private final UserRepository userRepository;
     private final ServiceContractRepository contractRepository;
+    private final PaymentRepository paymentRepository;
 
     @Transactional
     public List<ContractResponse> createContracts(CreateContractRequest request) {
@@ -106,6 +109,7 @@ public class ContractService {
                     .createdAt(saved.getCreatedAt())
                     .status(saved.getStatus())
                     .paymentReference(saved.getPaymentReference())
+                    .paymentStatus(resolvePaymentStatus(saved.getId()))
                     .serviceTitle(service.getTitle())
                     .serviceDescription(service.getDescription())
                     .servicePrice(service.getPrice())
@@ -145,6 +149,7 @@ public class ContractService {
                 .createdAt(contract.getCreatedAt())
                 .status(contract.getStatus())
                 .paymentReference(contract.getPaymentReference())
+                .paymentStatus(resolvePaymentStatus(contract.getId()))
                 .cancellationReason(contract.getCancellationReason())
                 .canceledAt(contract.getCanceledAt())
                 .canceledById(contract.getCanceledBy() != null ? contract.getCanceledBy().getId() : null)
@@ -192,6 +197,7 @@ public class ContractService {
                 .createdAt(entity.getCreatedAt())
                 .status(entity.getStatus())
                 .paymentReference(entity.getPaymentReference())
+                .paymentStatus(resolvePaymentStatus(entity.getId()))
                 .cancellationReason(entity.getCancellationReason())
                 .canceledAt(entity.getCanceledAt())
                 .canceledById(entity.getCanceledBy() != null ? entity.getCanceledBy().getId() : null)
@@ -315,5 +321,27 @@ public class ContractService {
         };
     }
 
+    public Optional<ServiceContractEntity> getById(Long contractId) {
+        return contractRepository.findById(contractId);
+    }
+
+    private String resolvePaymentStatus(Long contractId) {
+        try {
+            var payments = paymentRepository.findByContractId(contractId);
+            if (payments == null || payments.isEmpty()) return null;
+            boolean approved = payments.stream().anyMatch(p -> "approved".equalsIgnoreCase(p.getStatus()));
+            if (approved) return "approved";
+            boolean pending = payments.stream().anyMatch(p -> {
+                String s = p.getStatus() != null ? p.getStatus().toLowerCase() : "";
+                return s.contains("pending") || s.contains("in_process");
+            });
+            if (pending) return "pending";
+            boolean rejected = payments.stream().anyMatch(p -> "rejected".equalsIgnoreCase(p.getStatus()));
+            if (rejected) return "rejected";
+            return payments.get(0).getStatus();
+        } catch (Exception e) {
+            return null;
+        }
+    }
 }
 

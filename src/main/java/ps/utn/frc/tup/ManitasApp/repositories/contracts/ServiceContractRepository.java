@@ -15,4 +15,7 @@ public interface ServiceContractRepository extends JpaRepository<ServiceContract
 
     List<ServiceContractEntity> findByCustomerIdAndArchivedFalse(Integer customer_id);
 
+    List<ServiceContractEntity> findTop1ByProviderService_IdAndCustomer_IdAndStatusOrderByCreatedAtDesc(
+            Long providerServiceId, Integer customerId, String status);
+
 }

@@ -85,7 +85,10 @@ public class MercadoPagoService {
         // Generar referencia externa usando el providerServiceId si está presente
         String referenciaExterna = request.getReferenciaExterna();
         if (request.getProviderServiceId() != null) {
-            referenciaExterna = "PS-" + request.getProviderServiceId();
+            String psRef = "PS-" + request.getProviderServiceId();
+            referenciaExterna = (referenciaExterna != null && !referenciaExterna.isBlank())
+                    ? (referenciaExterna + "|" + psRef)
+                    : psRef;
         }
 
         PreferenceClient client = new PreferenceClient();

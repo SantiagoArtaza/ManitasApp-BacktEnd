@@ -8,6 +8,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ps.utn.frc.tup.ManitasApp.dtos.MercadoPago.WebhookNotificationDTO;
 import ps.utn.frc.tup.ManitasApp.repositories.PaymentRepository;
+import ps.utn.frc.tup.ManitasApp.repositories.contracts.ServiceContractRepository;
+import ps.utn.frc.tup.ManitasApp.models.contracts.ServiceContractEntity;
+import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -23,6 +26,12 @@ public class WebhookService {
     
     @Autowired
     private MercadoPagoService mercadoPagoService;
+    
+    @Autowired
+    private ServiceContractRepository contractRepository;
+    
+    @Autowired
+    private UserRepository userRepository;
     
     /**
      * Procesa la notificación del webhook de Mercado Pago
@@ -83,12 +92,17 @@ public class WebhookService {
      * Crea un nuevo registro de pago en la base de datos
      */
     private void createNewPayment(Payment mpPayment) {
+        Long contractId = parseContractId(mpPayment.getExternalReference());
+        Long providerServiceId = parseProviderServiceId(mpPayment.getExternalReference());
+
         ps.utn.frc.tup.ManitasApp.models.Payment payment = ps.utn.frc.tup.ManitasApp.models.Payment.builder()
                 .mercadoPagoPaymentId(mpPayment.getId())
                 .preferenceId(mpPayment.getAdditionalInfo() != null && 
                              mpPayment.getAdditionalInfo().getItems() != null ? 
                              mpPayment.getAdditionalInfo().getItems().get(0).getId() : null)
                 .externalReference(mpPayment.getExternalReference())
+                .contractId(contractId)
+                .providerServiceId(providerServiceId)
                 .status(mpPayment.getStatus())
                 .statusDetail(mpPayment.getStatusDetail())
                 .paymentType(mpPayment.getPaymentTypeId())
@@ -122,6 +136,13 @@ public class WebhookService {
         payment.setStatusDetail(mpPayment.getStatusDetail());
         payment.setPaymentType(mpPayment.getPaymentTypeId());
         payment.setPaymentMethodId(mpPayment.getPaymentMethodId());
+        // Completar enlaces si están vacíos
+        if (payment.getContractId() == null) {
+            payment.setContractId(parseContractId(mpPayment.getExternalReference()));
+        }
+        if (payment.getProviderServiceId() == null) {
+            payment.setProviderServiceId(parseProviderServiceId(mpPayment.getExternalReference()));
+        }
         
         if (mpPayment.getDateApproved() != null && payment.getDateApproved() == null) {
             payment.setDateApproved(mpPayment.getDateApproved().toInstant()
@@ -133,6 +154,37 @@ public class WebhookService {
         
         paymentRepository.save(payment);
     }
+
+    private Long parseContractId(String externalRef) {
+        try {
+            if (externalRef == null) return null;
+            // Formatos soportados: "CT-123", "CT-123|PS-456"
+            for (String part : externalRef.split("\\|")) {
+                part = part.trim();
+                if (part.startsWith("CT-")) {
+                    return Long.parseLong(part.substring(3));
+                }
+            }
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private Long parseProviderServiceId(String externalRef) {
+        try {
+            if (externalRef == null) return null;
+            for (String part : externalRef.split("\\|")) {
+                part = part.trim();
+                if (part.startsWith("PS-")) {
+                    return Long.parseLong(part.substring(3));
+                }
+            }
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
     
     /**
      * Maneja la lógica cuando un pago es aprobado
@@ -143,16 +195,45 @@ public class WebhookService {
                  mpPayment.getTransactionAmount(), 
                  mpPayment.getCurrencyId());
         
-        // Aquí puedes agregar lógica de negocio:
-        // - Marcar servicio como pagado
-        // - Enviar email de confirmación
-        // - Actualizar estado del pedido
-        // - Notificar al proveedor del servicio
-        // Ejemplo:
-        // if (mpPayment.getExternalReference() != null && mpPayment.getExternalReference().startsWith("PS-")) {
-        //     Long providerServiceId = Long.parseLong(mpPayment.getExternalReference().substring(3));
-        //     providerServiceService.markAsPaid(providerServiceId);
-        // }
+        // Vincular contrato si viene en external_reference como CT-<id>
+        try {
+            Long contractId = parseContractId(mpPayment.getExternalReference());
+            if (contractId != null) {
+                contractRepository.findById(contractId).ifPresent(contract -> {
+                    // Si el contrato no está cancelado, pasarlo a CONFIRMADO
+                    if (!"CANCELADO".equalsIgnoreCase(contract.getStatus())) {
+                        contract.setStatus("CONFIRMADO");
+                        // Guardar referencia de pago si no estaba
+                        if (contract.getPaymentReference() == null || contract.getPaymentReference().isBlank()) {
+                            contract.setPaymentReference(mpPayment.getExternalReference());
+                        }
+                        contractRepository.save(contract);
+                        log.info("Contrato {} marcado como CONFIRMADO por pago {}", contractId, mpPayment.getId());
+                    }
+                });
+            } else {
+                // Fallback: intentar vincular por ProviderService y payerEmail -> cliente, buscando contrato PENDIENTE más reciente
+                Long psId = parseProviderServiceId(mpPayment.getExternalReference());
+                String email = (mpPayment.getPayer() != null) ? mpPayment.getPayer().getEmail() : null;
+                if (psId != null && email != null) {
+                    userRepository.findByEmail(email).ifPresent(customer -> {
+                        var list = contractRepository.findTop1ByProviderService_IdAndCustomer_IdAndStatusOrderByCreatedAtDesc(
+                                psId, customer.getId(), "PENDIENTE");
+                        if (!list.isEmpty()) {
+                            ServiceContractEntity contract = list.get(0);
+                            contract.setStatus("CONFIRMADO");
+                            if (contract.getPaymentReference() == null || contract.getPaymentReference().isBlank()) {
+                                contract.setPaymentReference(mpPayment.getExternalReference());
+                            }
+                            contractRepository.save(contract);
+                            log.info("Contrato {} (fallback) marcado como CONFIRMADO por pago {}", contract.getId(), mpPayment.getId());
+                        }
+                    });
+                }
+            }
+        } catch (Exception e) {
+            log.error("No se pudo actualizar contrato desde pago aprobado", e);
+        }
     }
     
     /**

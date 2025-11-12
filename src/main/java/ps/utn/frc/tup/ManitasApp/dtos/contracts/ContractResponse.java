@@ -23,6 +23,7 @@ public class ContractResponse {
     private LocalDateTime createdAt;
     private String status;
     private String paymentReference;
+    private String paymentStatus;
     private String cancellationReason;
     private java.time.LocalDateTime canceledAt;
     private Integer canceledById;

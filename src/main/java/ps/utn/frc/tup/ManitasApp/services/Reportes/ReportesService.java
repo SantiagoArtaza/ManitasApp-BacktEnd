@@ -1,13 +1,19 @@
 package ps.utn.frc.tup.ManitasApp.services.Reportes;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import ps.utn.frc.tup.ManitasApp.dtos.Reportes.*;
 import ps.utn.frc.tup.ManitasApp.models.auth.Role;
 import ps.utn.frc.tup.ManitasApp.models.roleChange.RequestStatus;
+import ps.utn.frc.tup.ManitasApp.models.service.ProviderServiceEntity;
+import ps.utn.frc.tup.ManitasApp.models.review.ReviewsEntity;
+import ps.utn.frc.tup.ManitasApp.repositories.PaymentRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.Services.ProviderServiceRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.User.UserRepository;
 
+import ps.utn.frc.tup.ManitasApp.repositories.reviews.ReviewsRepository;
 import ps.utn.frc.tup.ManitasApp.repositories.roleChange.RoleChangeRequestRepository;
 
 import java.math.BigDecimal;
@@ -25,6 +31,8 @@ public class ReportesService {
     private final UserRepository userRepository;
     private final ProviderServiceRepository providerServiceRepository;
     private final RoleChangeRequestRepository roleChangeRequestRepository;
+    private final PaymentRepository paymentRepository;
+    private final ReviewsRepository reviewsRepository;
 
     /**
      * Obtiene los KPIs principales del dashboard
@@ -35,14 +43,25 @@ public class ReportesService {
         long totalServicios = providerServiceRepository.count();
         long solicitudesPendientes = roleChangeRequestRepository.countByRequestStatus(RequestStatus.PENDING);
         
-        // TODO: Implementar cuando exista tabla de reportes de usuarios
+        // Aún no hay tabla de reportes de usuarios
         long usuariosReportados = 0L;
         
-        // TODO: Implementar cuando exista tabla de pagos/transacciones
-        BigDecimal ingresosTotales = BigDecimal.ZERO;
+        // Ingresos totales reales: suma de pagos aprobados
+        BigDecimal ingresosTotales = paymentRepository.findByStatus("approved")
+                .stream()
+                .map(p -> p.getTransactionAmount() != null ? p.getTransactionAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         
-        // TODO: Calcular promedio real de calificaciones
-        BigDecimal promedioCalificacion = BigDecimal.valueOf(4.5);
+        // Promedio real de calificaciones (reviews activas si hay flag, o todas)
+        List<ReviewsEntity> allReviews = reviewsRepository.findAll();
+        BigDecimal promedioCalificacion = allReviews.isEmpty() ? BigDecimal.ZERO :
+                BigDecimal.valueOf(
+                        allReviews.stream()
+                                .filter(r -> r.getStars() != null && (r.getActive() == null || r.getActive()))
+                                .mapToLong(ReviewsEntity::getStars)
+                                .average()
+                                .orElse(0.0)
+                ).setScale(2, RoundingMode.HALF_UP);
 
         return KPIsDTO.builder()
                 .totalUsuarios(totalUsuarios)
@@ -60,13 +79,83 @@ public class ReportesService {
      * TODO: Implementar cuando exista la tabla de pagos/transacciones
      */
     public List<PagoRecienteDTO> getPagosRecientes(int limit) {
-        // Por ahora retorna datos de ejemplo
-        List<PagoRecienteDTO> pagos = new ArrayList<>();
+        var page = paymentRepository.findAll(
+                PageRequest.of(0, Math.max(1, limit),
+                        Sort.by(Sort.Direction.DESC,
+                                // priorizar fecha aprobada, luego última actualización, luego creación
+                                "dateApproved", "dateLastUpdated", "dateCreated", "webhookReceivedAt"))
+        );
         
-        // Aquí iría la consulta real a la base de datos:
-        // return pagoRepository.findTopNByOrderByFechaDesc(PageRequest.of(0, limit));
-        
-        return pagos;
+        return page.getContent().stream().map(p -> {
+            // Resolver datos de servicio y prestador a partir de externalReference si tiene formato PS-{id}
+            String servicioNombre = "N/D";
+            String prestadorNombre = "N/D";
+            Long psId = p.getProviderServiceId();
+            if (psId == null && p.getExternalReference() != null && p.getExternalReference().contains("PS-")) {
+                try {
+                    // Soporta formatos combinados: CT-..|PS-..
+                    String ref = p.getExternalReference();
+                    for (String part : ref.split("\\|")) {
+                        part = part.trim();
+                        if (part.startsWith("PS-")) {
+                            psId = Long.parseLong(part.substring(3));
+                            break;
+                        }
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+            if (psId != null) {
+                try {
+                    Long serviceId = psId;
+                    providerServiceRepository.findById(serviceId).ifPresent(service -> {
+                        // nombre del servicio
+                        String title = service.getTitle() != null ? service.getTitle() : null;
+                        String sub = service.getSubcategory() != null ? service.getSubcategory().getName() : null;
+                        String resolvedService = title != null ? title : (sub != null ? sub : "Servicio");
+                        
+                        // nombre del prestador
+                        String resolvedPrestador = service.getProvider() != null
+                                ? (service.getProvider().getFirstname() + " " + service.getProvider().getLastname()).trim()
+                                : "Prestador";
+                        
+                        // asignar a variables externas usando arreglo mutable
+                    });
+                    // Releer para asignar fuera del lambda (workaround simple)
+                    ProviderServiceEntity svc = providerServiceRepository.findById(serviceId).orElse(null);
+                    if (svc != null) {
+                        servicioNombre = (svc.getTitle() != null) ? svc.getTitle() :
+                                (svc.getSubcategory() != null ? svc.getSubcategory().getName() : "Servicio");
+                        if (svc.getProvider() != null) {
+                            String nombre = (svc.getProvider().getFirstname() != null ? svc.getProvider().getFirstname() : "");
+                            String apellido = (svc.getProvider().getLastname() != null ? svc.getProvider().getLastname() : "");
+                            prestadorNombre = (nombre + " " + apellido).trim();
+                            if (prestadorNombre.isBlank()) {
+                                prestadorNombre = svc.getProvider().getUsername();
+                            }
+                        }
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+            
+            LocalDateTime fecha = p.getDateApproved() != null ? p.getDateApproved()
+                    : (p.getDateLastUpdated() != null ? p.getDateLastUpdated()
+                    : (p.getDateCreated() != null ? p.getDateCreated() : p.getWebhookReceivedAt()));
+            
+            String usuarioStr = (p.getPayerEmail() != null && !p.getPayerEmail().isBlank()) ? p.getPayerEmail()
+                    : ((p.getPayerFirstName() != null ? p.getPayerFirstName() : "") + " " +
+                       (p.getPayerLastName() != null ? p.getPayerLastName() : "")).trim();
+            if (usuarioStr.isBlank()) usuarioStr = "N/D";
+            
+            return PagoRecienteDTO.builder()
+                    .id(p.getId())
+                    .usuario(usuarioStr)
+                    .prestador(prestadorNombre)
+                    .servicio(servicioNombre)
+                    .monto(p.getTransactionAmount() != null ? p.getTransactionAmount() : BigDecimal.ZERO)
+                    .estado(p.getStatus())
+                    .fecha(fecha)
+                    .build();
+        }).collect(Collectors.toList());
     }
 
     /**
@@ -89,26 +178,52 @@ public class ReportesService {
         var prestadores = userRepository.findByRole(Role.PRESTADOR);
         
         return prestadores.stream()
-                .limit(limit)
                 .map(prestador -> {
                     long serviciosOfrecidos = providerServiceRepository.countByProviderId(prestador.getId());
                     
-                    // TODO: Calcular estos valores reales cuando existan las tablas correspondientes
-                    long totalTrabajos = serviciosOfrecidos * 5; // Valor estimado
-                    BigDecimal ingresos = BigDecimal.valueOf(serviciosOfrecidos * 15000);
-                    BigDecimal calificacion = BigDecimal.valueOf(4.0 + new Random().nextDouble())
-                            .setScale(2, RoundingMode.HALF_UP);
+                    // Promedio de calificación basado en reviews reales
+                    List<ReviewsEntity> reviews = reviewsRepository.findByProviderId(prestador.getId().longValue());
+                    BigDecimal calificacion = reviews.isEmpty() ? BigDecimal.ZERO :
+                            BigDecimal.valueOf(
+                                    reviews.stream()
+                                            .filter(r -> r.getStars() != null && (r.getActive() == null || r.getActive()))
+                                            .mapToLong(ReviewsEntity::getStars)
+                                            .average()
+                                            .orElse(0.0)
+                            ).setScale(2, RoundingMode.HALF_UP);
+                    
+                    long totalTrabajos = reviews.stream()
+                            .filter(r -> r.getActive() == null || r.getActive())
+                            .count();
+                    
+                    // Ingresos generados: sumar pagos aprobados para servicios del prestador si hay referencia PS-<id>
+                    BigDecimal ingresos = BigDecimal.ZERO;
+                    try {
+                        // Obtener servicios del prestador y mapear a referencias PS-<id>
+                        List<ProviderServiceEntity> servicios = providerServiceRepository.findByProviderId(prestador.getId());
+                        for (ProviderServiceEntity svc : servicios) {
+                            String ref = "PS-" + svc.getId();
+                            var pagos = paymentRepository.findByExternalReference(ref);
+                            for (var p : pagos) {
+                                if (p != null && "approved".equalsIgnoreCase(p.getStatus()) && p.getTransactionAmount() != null) {
+                                    ingresos = ingresos.add(p.getTransactionAmount());
+                                }
+                            }
+                        }
+                    } catch (Exception ignored) {}
                     
                     return PrestadorTopDTO.builder()
                             .id(prestador.getId().longValue())
                             .username(prestador.getUsername())
-                            .nombreCompleto(prestador.getFirstname() + " " + prestador.getLastname())
+                            .nombreCompleto((prestador.getFirstname() + " " + prestador.getLastname()).trim())
                             .totalServicios(serviciosOfrecidos)
                             .promedioCalificacion(calificacion)
                             .totalTrabajos(totalTrabajos)
                             .ingresosGenerados(ingresos)
                             .build();
                 })
+                .sorted((a, b) -> b.getPromedioCalificacion().compareTo(a.getPromedioCalificacion()))
+                .limit(limit)
                 .collect(Collectors.toList());
     }
 
@@ -117,11 +232,7 @@ public class ReportesService {
      * TODO: Implementar cuando exista la tabla de auditoría
      */
     public List<AuditoriaDTO> getAuditoria(int limit) {
-        List<AuditoriaDTO> auditoria = new ArrayList<>();
-        
-        // Aquí iría la consulta real:
-        // return auditoriaRepository.findTopNByOrderByFechaDesc(PageRequest.of(0, limit));
-        
-        return auditoria;
+        // Aún no hay tabla de auditoría implementada; devolver vacío
+        return new ArrayList<>();
     }
 }

@@ -21,4 +21,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByExternalReferenceAndStatus(String externalReference, String status);
     
     boolean existsByMercadoPagoPaymentId(Long mercadoPagoPaymentId);
+
+    List<Payment> findByContractId(Long contractId);
+
+    List<Payment> findByProviderServiceId(Long providerServiceId);
 }

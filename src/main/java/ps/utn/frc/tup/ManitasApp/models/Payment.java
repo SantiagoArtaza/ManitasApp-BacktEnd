@@ -29,6 +29,14 @@ public class Payment {
     
     @Column(name = "external_reference")
     private String externalReference;
+
+    // Enlace al contrato del dominio (cuando external_reference contiene CT-<id>)
+    @Column(name = "contract_id")
+    private Long contractId;
+
+    // Enlace al ProviderService (cuando external_reference contiene PS-<id>)
+    @Column(name = "provider_service_id")
+    private Long providerServiceId;
     
     @Column(name = "status", nullable = false)
     private String status; // approved, rejected, pending, in_process, cancelled
