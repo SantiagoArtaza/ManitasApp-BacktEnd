@@ -376,6 +376,34 @@ public class ContractService {
                 userRepository.findById(completedById).ifPresent(entity::setCompletedBy);
             }
             entity = contractRepository.save(entity);
+
+            // Notificaciones al completar
+            try {
+                String serviceTitle = entity.getProviderService() != null ? entity.getProviderService().getTitle() : "Servicio";
+                String customerUsername = entity.getCustomer() != null ? entity.getCustomer().getUsername() : null;
+                String providerUsername = entity.getProviderService() != null && entity.getProviderService().getProvider() != null
+                        ? entity.getProviderService().getProvider().getUsername() : null;
+                if (customerUsername != null) {
+                    notificationsService.create(
+                            customerUsername,
+                            "contract_completed",
+                            "Servicio completado",
+                            "Marcaste como completado: " + serviceTitle,
+                            "client",
+                            String.valueOf(entity.getId())
+                    );
+                }
+                if (providerUsername != null) {
+                    notificationsService.create(
+                            providerUsername,
+                            "contract_completed",
+                            "Servicio completado",
+                            "El cliente marcó como completado: " + serviceTitle,
+                            "provider",
+                            String.valueOf(entity.getId())
+                    );
+                }
+            } catch (Exception ignored) { }
         }
 
         return ContractResponse.builder()
