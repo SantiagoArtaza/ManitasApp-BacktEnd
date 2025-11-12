@@ -169,6 +169,74 @@ public class ContractService {
         ).toList();
     }
 
+    public List<ContractResponse> getAllContractsByProvider(Integer providerId) {
+        List<ServiceContractEntity> contracts = contractRepository.findByProviderService_Provider_IdAndArchivedFalse(providerId);
+        return contracts.stream()
+                .map(contract -> ContractResponse.builder()
+                        .id(contract.getId())
+                        .serviceId(contract.getProviderService().getId())
+                        .customerId(contract.getCustomer() != null ? contract.getCustomer().getId() : null)
+                        .bookedDate(contract.getBookedDate())
+                        .bookedDayOfWeek(contract.getBookedDayOfWeek() != null ? contract.getBookedDayOfWeek().name() : null)
+                        .startTime(contract.getStartTime())
+                        .endTime(contract.getEndTime())
+                        .createdAt(contract.getCreatedAt())
+                        .status(contract.getStatus())
+                        .paymentReference(contract.getPaymentReference())
+                        .paymentStatus(resolvePaymentStatus(contract.getId()))
+                        .completedAt(contract.getCompletedAt())
+                        .completedById(contract.getCompletedBy() != null ? contract.getCompletedBy().getId() : null)
+                        .serviceTitle(contract.getProviderService().getTitle())
+                        .serviceDescription(contract.getProviderService().getDescription())
+                        .servicePrice(contract.getProviderService().getPrice())
+                        .serviceTarifa(contract.getProviderService().getTarifa())
+                        .serviceModalidad(contract.getProviderService().getModalidad())
+                        .providerId(contract.getProviderService().getProvider() != null ? contract.getProviderService().getProvider().getId() : null)
+                        .providerName(contract.getProviderService().getProvider() != null ? (contract.getProviderService().getProvider().getFirstname() + " " + (contract.getProviderService().getProvider().getLastname() != null ? contract.getProviderService().getProvider().getLastname() : "")).trim() : null)
+                        .providerEmail(contract.getProviderService().getProvider() != null ? contract.getProviderService().getProvider().getEmail() : null)
+                        .providerTel(contract.getProviderService().getProvider() != null ? contract.getProviderService().getProvider().getTel() : null)
+                        .subcategoryId(contract.getProviderService().getSubcategory() != null ? contract.getProviderService().getSubcategory().getId() : null)
+                        .subcategoryName(contract.getProviderService().getSubcategory() != null ? contract.getProviderService().getSubcategory().getName() : null)
+                        .generalCategoryName(contract.getProviderService().getSubcategory() != null && contract.getProviderService().getSubcategory().getGeneralService() != null ? contract.getProviderService().getSubcategory().getGeneralService().getName() : null)
+                        .build())
+                .toList();
+    }
+
+    @Transactional
+    public ContractResponse advanceStatus(Long contractId) {
+        ServiceContractEntity entity = contractRepository.findById(contractId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contrato no encontrado"));
+        String current = entity.getStatus() != null ? entity.getStatus().toUpperCase() : "PENDIENTE";
+        if ("PENDIENTE".equals(current)) entity.setStatus("CONFIRMADO");
+        else if ("CONFIRMADO".equals(current)) entity.setStatus("COMPLETADO");
+        entity = contractRepository.save(entity);
+        return ContractResponse.builder()
+                .id(entity.getId())
+                .serviceId(entity.getProviderService().getId())
+                .customerId(entity.getCustomer() != null ? entity.getCustomer().getId() : null)
+                .bookedDate(entity.getBookedDate())
+                .bookedDayOfWeek(entity.getBookedDayOfWeek() != null ? entity.getBookedDayOfWeek().name() : null)
+                .startTime(entity.getStartTime())
+                .endTime(entity.getEndTime())
+                .createdAt(entity.getCreatedAt())
+                .status(entity.getStatus())
+                .paymentReference(entity.getPaymentReference())
+                .paymentStatus(resolvePaymentStatus(entity.getId()))
+                .serviceTitle(entity.getProviderService().getTitle())
+                .serviceDescription(entity.getProviderService().getDescription())
+                .servicePrice(entity.getProviderService().getPrice())
+                .serviceTarifa(entity.getProviderService().getTarifa())
+                .serviceModalidad(entity.getProviderService().getModalidad())
+                .providerId(entity.getProviderService().getProvider() != null ? entity.getProviderService().getProvider().getId() : null)
+                .providerName(entity.getProviderService().getProvider() != null ? (entity.getProviderService().getProvider().getFirstname() + " " + (entity.getProviderService().getProvider().getLastname() != null ? entity.getProviderService().getProvider().getLastname() : "")).trim() : null)
+                .providerEmail(entity.getProviderService().getProvider() != null ? entity.getProviderService().getProvider().getEmail() : null)
+                .providerTel(entity.getProviderService().getProvider() != null ? entity.getProviderService().getProvider().getTel() : null)
+                .subcategoryId(entity.getProviderService().getSubcategory() != null ? entity.getProviderService().getSubcategory().getId() : null)
+                .subcategoryName(entity.getProviderService().getSubcategory() != null ? entity.getProviderService().getSubcategory().getName() : null)
+                .generalCategoryName(entity.getProviderService().getSubcategory() != null && entity.getProviderService().getSubcategory().getGeneralService() != null ? entity.getProviderService().getSubcategory().getGeneralService().getName() : null)
+                .build();
+    }
+
     public ContractResponse cancelContract(Long contractId, String reason, Integer canceledById) {
         if (reason == null || reason.trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El motivo de cancelación es obligatorio");
