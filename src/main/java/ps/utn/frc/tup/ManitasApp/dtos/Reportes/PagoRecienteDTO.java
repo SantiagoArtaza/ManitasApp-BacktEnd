@@ -17,6 +17,7 @@ public class PagoRecienteDTO {
     private String usuario;
     private String prestador;
     private String servicio;
+    private String metodo;
     private BigDecimal monto;
     private String estado;
     private LocalDateTime fecha;

@@ -18,6 +18,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     
     List<Payment> findByStatus(String status);
     
+    List<Payment> findByStatusAndDateApprovedBetween(String status, java.time.LocalDateTime start, java.time.LocalDateTime end);
+    
     Optional<Payment> findByExternalReferenceAndStatus(String externalReference, String status);
     
     boolean existsByMercadoPagoPaymentId(Long mercadoPagoPaymentId);

@@ -35,8 +35,12 @@ public class ReportesController {
     @GetMapping("/kpis")
     @Operation(summary = "Obtener KPIs del sistema", 
                description = "Retorna métricas principales como total de usuarios, prestadores, servicios, etc.")
-    public ResponseEntity<KPIsDTO> getKPIs() {
-        KPIsDTO kpis = reportesService.getKPIs();
+    public ResponseEntity<KPIsDTO> getKPIs(
+            @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME)
+            @RequestParam(value = "fechaInicio", required = false) java.time.LocalDateTime fechaInicio,
+            @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME)
+            @RequestParam(value = "fechaFin", required = false) java.time.LocalDateTime fechaFin    ) {
+        KPIsDTO kpis = reportesService.getKPIs(fechaInicio, fechaFin);
         return ResponseEntity.ok(kpis);
     }
 
@@ -48,14 +52,18 @@ public class ReportesController {
     @Operation(summary = "Obtener pagos recientes",
                description = "Retorna lista de los pagos más recientes ordenados por fecha")
     public ResponseEntity<List<PagoRecienteDTO>> getPagosRecientes(
-            @Parameter(description = "Número máximo de registros a retornar")
-            @RequestParam(defaultValue = "50") int limit) {
+            @Parameter(description = "N�mero m�ximo de registros a retornar")
+            @RequestParam(defaultValue = "50") int limit,
+            @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME)
+            @RequestParam(value = "fechaInicio", required = false) java.time.LocalDateTime fechaInicio,
+            @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME)
+            @RequestParam(value = "fechaFin", required = false)  java.time.LocalDateTime fechaFin) {
         
         if (limit <= 0 || limit > 500) {
             limit = 50;
         }
         
-        List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit);
+        List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit, fechaInicio, fechaFin);
         return ResponseEntity.ok(pagos);
     }
 
@@ -192,3 +200,4 @@ public class ReportesController {
         return String.format("reporte_%s_%s.%s", tipoReporte, timestamp, extension);
     }
 }
+

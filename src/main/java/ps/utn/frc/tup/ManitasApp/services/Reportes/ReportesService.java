@@ -38,6 +38,10 @@ public class ReportesService {
      * Obtiene los KPIs principales del dashboard
      */
     public KPIsDTO getKPIs() {
+        return getKPIs(null, null);
+    }
+
+    public KPIsDTO getKPIs(java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
         long totalUsuarios = userRepository.count();
         long totalPrestadores = userRepository.countByRole(Role.PRESTADOR);
         long totalServicios = providerServiceRepository.count();
@@ -47,10 +51,18 @@ public class ReportesService {
         long usuariosReportados = 0L;
         
         // Ingresos totales reales: suma de pagos aprobados
-        BigDecimal ingresosTotales = paymentRepository.findByStatus("approved")
-                .stream()
-                .map(p -> p.getTransactionAmount() != null ? p.getTransactionAmount() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal ingresosTotales;
+        if (fechaInicio != null && fechaFin != null) {
+            ingresosTotales = paymentRepository.findByStatusAndDateApprovedBetween("approved", fechaInicio, fechaFin)
+                    .stream()
+                    .map(p -> p.getTransactionAmount() != null ? p.getTransactionAmount() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        } else {
+            ingresosTotales = paymentRepository.findByStatus("approved")
+                    .stream()
+                    .map(p -> p.getTransactionAmount() != null ? p.getTransactionAmount() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
         
         // Promedio real de calificaciones (reviews activas si hay flag, o todas)
         List<ReviewsEntity> allReviews = reviewsRepository.findAll();
@@ -79,6 +91,10 @@ public class ReportesService {
      * TODO: Implementar cuando exista la tabla de pagos/transacciones
      */
     public List<PagoRecienteDTO> getPagosRecientes(int limit) {
+        return getPagosRecientes(limit, null, null);
+    }
+
+    public List<PagoRecienteDTO> getPagosRecientes(int limit, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
         var page = paymentRepository.findAll(
                 PageRequest.of(0, Math.max(1, limit),
                         Sort.by(Sort.Direction.DESC,
@@ -86,7 +102,12 @@ public class ReportesService {
                                 "dateApproved", "dateLastUpdated", "dateCreated", "webhookReceivedAt"))
         );
         
-        return page.getContent().stream().map(p -> {
+        return page.getContent().stream()               .filter(p -> {
+            if (fechaInicio == null || fechaFin == null) return true;
+            java.time.LocalDateTime f = p.getDateApproved() != null ? p.getDateApproved()
+                    : (p.getDateLastUpdated() != null ? p.getDateLastUpdated()
+                    : (p.getDateCreated() != null ? p.getDateCreated() : p.getWebhookReceivedAt()));
+            return f == null || (!f.isBefore(fechaInicio) && !f.isAfter(fechaFin));              })               .map(p -> {
             // Resolver datos de servicio y prestador a partir de externalReference si tiene formato PS-{id}
             String servicioNombre = "N/D";
             String prestadorNombre = "N/D";
@@ -151,11 +172,39 @@ public class ReportesService {
                     .usuario(usuarioStr)
                     .prestador(prestadorNombre)
                     .servicio(servicioNombre)
+                    .metodo(categorizePaymentMethod(p.getPaymentType(), p.getPaymentMethodId()))
                     .monto(p.getTransactionAmount() != null ? p.getTransactionAmount() : BigDecimal.ZERO)
                     .estado(p.getStatus())
                     .fecha(fecha)
                     .build();
         }).collect(Collectors.toList());
+    }
+
+    private String categorizePaymentMethod(String paymentType, String paymentMethodId) {
+        String type = paymentType != null ? paymentType.trim().toLowerCase() : "";
+        String method = paymentMethodId != null ? paymentMethodId.trim().toLowerCase() : "";
+
+        // Tarjeta
+        if ("credit_card".equals(type) || "debit_card".equals(type)
+                || method.contains("visa") || method.contains("master") || method.contains("amex")
+                || method.contains("naranja") || method.contains("cabal") || method.contains("maestro")) {
+            return "Tarjeta";
+        }
+        // Efectivo (cupones / ticket / rapipago / pagofacil)
+        if ("ticket".equals(type) || "cash".equals(type)
+                || method.contains("rapipago") || method.contains("pagofacil") || method.contains("efectivo")) {
+            return "Efectivo";
+        }
+        // Billetera (saldo en cuenta)
+        if ("account_money".equals(type) || method.contains("account_money") || method.contains("billetera")) {
+            return "Billetera";
+        }
+        // Transferencia / PIX / banco
+        if ("bank_transfer".equals(type) || method.contains("transfer") || method.contains("pix") || method.contains("cvu")) {
+            return "Transferencia";
+        }
+
+        return "Otros";
     }
 
     /**
@@ -236,3 +285,5 @@ public class ReportesService {
         return new ArrayList<>();
     }
 }
+
+

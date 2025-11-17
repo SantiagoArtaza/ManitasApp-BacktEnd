@@ -35,10 +35,10 @@ public class ExportService {
 
         switch (request.getTipoReporte()) {
             case "kpis":
-                exportKPIsToCSV(writer);
+                exportKPIsToCSV(writer, request.getFechaInicio(), request.getFechaFin());
                 break;
             case "pagos":
-                exportPagosToCSV(writer, request.getLimit() != null ? request.getLimit() : 50);
+                exportPagosToCSV(writer, request.getLimit() != null ? request.getLimit() : 50, request.getFechaInicio(), request.getFechaFin());
                 break;
             case "usuarios_reportados":
                 exportUsuariosReportadosToCSV(writer);
@@ -64,10 +64,10 @@ public class ExportService {
 
         switch (request.getTipoReporte()) {
             case "kpis":
-                exportKPIsToExcel(sheet, workbook);
+                exportKPIsToExcel(sheet, workbook, request.getFechaInicio(), request.getFechaFin());
                 break;
             case "pagos":
-                exportPagosToExcel(sheet, workbook, request.getLimit() != null ? request.getLimit() : 50);
+                exportPagosToExcel(sheet, workbook, request.getLimit() != null ? request.getLimit() : 50, request.getFechaInicio(), request.getFechaFin());
                 break;
             case "usuarios_reportados":
                 exportUsuariosReportadosToExcel(sheet, workbook);
@@ -100,10 +100,10 @@ public class ExportService {
 
         switch (request.getTipoReporte()) {
             case "kpis":
-                exportKPIsToPDF(document);
+                exportKPIsToPDF(document, request.getFechaInicio(), request.getFechaFin());
                 break;
             case "pagos":
-                exportPagosToPDF(document, request.getLimit() != null ? request.getLimit() : 50);
+                exportPagosToPDF(document, request.getLimit() != null ? request.getLimit() : 50, request.getFechaInicio(), request.getFechaFin());
                 break;
             case "usuarios_reportados":
                 exportUsuariosReportadosToPDF(document);
@@ -122,8 +122,8 @@ public class ExportService {
 
     // ==================== CSV Export Methods ====================
 
-    private void exportKPIsToCSV(CSVWriter writer) {
-        KPIsDTO kpis = reportesService.getKPIs();
+    private void exportKPIsToCSV(CSVWriter writer, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
+        KPIsDTO kpis = reportesService.getKPIs(fechaInicio, fechaFin);
         writer.writeNext(new String[]{"Métrica", "Valor"});
         writer.writeNext(new String[]{"Total Usuarios", String.valueOf(kpis.getTotalUsuarios())});
         writer.writeNext(new String[]{"Total Prestadores", String.valueOf(kpis.getTotalPrestadores())});
@@ -134,15 +134,16 @@ public class ExportService {
         writer.writeNext(new String[]{"Promedio Calificación", String.valueOf(kpis.getPromedioCalificacion())});
     }
 
-    private void exportPagosToCSV(CSVWriter writer, int limit) {
-        List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit);
-        writer.writeNext(new String[]{"ID", "Usuario", "Prestador", "Servicio", "Monto", "Estado", "Fecha"});
+    private void exportPagosToCSV(CSVWriter writer, int limit, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
+        List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit, fechaInicio, fechaFin);
+        writer.writeNext(new String[]{"ID", "Usuario", "Prestador", "Servicio", "Método", "Monto", "Estado", "Fecha"});
         for (PagoRecienteDTO pago : pagos) {
             writer.writeNext(new String[]{
                     String.valueOf(pago.getId()),
                     pago.getUsuario(),
                     pago.getPrestador(),
                     pago.getServicio(),
+                    pago.getMetodo(),
                     formatMoney(pago.getMonto()),
                     pago.getEstado(),
                     pago.getFecha().format(FORMATTER)
@@ -200,8 +201,8 @@ public class ExportService {
 
     // ==================== Excel Export Methods ====================
 
-    private void exportKPIsToExcel(Sheet sheet, Workbook workbook) {
-        KPIsDTO kpis = reportesService.getKPIs();
+    private void exportKPIsToExcel(Sheet sheet, Workbook workbook, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
+        KPIsDTO kpis = reportesService.getKPIs(fechaInicio, fechaFin);
         CellStyle headerStyle = createHeaderStyle(workbook);
 
         Row headerRow = sheet.createRow(0);
@@ -220,12 +221,12 @@ public class ExportService {
         sheet.autoSizeColumn(1);
     }
 
-    private void exportPagosToExcel(Sheet sheet, Workbook workbook, int limit) {
-        List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit);
+    private void exportPagosToExcel(Sheet sheet, Workbook workbook, int limit, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
+        List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit, fechaInicio, fechaFin);
         CellStyle headerStyle = createHeaderStyle(workbook);
 
         Row headerRow = sheet.createRow(0);
-        String[] headers = {"ID", "Usuario", "Prestador", "Servicio", "Monto", "Estado", "Fecha"};
+        String[] headers = {"ID", "Usuario", "Prestador", "Servicio", "Método", "Monto", "Estado", "Fecha"};
         for (int i = 0; i < headers.length; i++) {
             createCell(headerRow, i, headers[i], headerStyle);
         }
@@ -237,9 +238,10 @@ public class ExportService {
             row.createCell(1).setCellValue(pago.getUsuario());
             row.createCell(2).setCellValue(pago.getPrestador());
             row.createCell(3).setCellValue(pago.getServicio());
-            row.createCell(4).setCellValue(formatMoney(pago.getMonto()));
-            row.createCell(5).setCellValue(pago.getEstado());
-            row.createCell(6).setCellValue(pago.getFecha().format(FORMATTER));
+            row.createCell(4).setCellValue(pago.getMetodo());
+            row.createCell(5).setCellValue(formatMoney(pago.getMonto()));
+            row.createCell(6).setCellValue(pago.getEstado());
+            row.createCell(7).setCellValue(pago.getFecha().format(FORMATTER));
         }
 
         for (int i = 0; i < headers.length; i++) {
@@ -330,8 +332,8 @@ public class ExportService {
 
     // ==================== PDF Export Methods ====================
 
-    private void exportKPIsToPDF(Document document) {
-        KPIsDTO kpis = reportesService.getKPIs();
+    private void exportKPIsToPDF(Document document, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
+        KPIsDTO kpis = reportesService.getKPIs(fechaInicio, fechaFin);
         document.add(new Paragraph("KPIs del Sistema").setFontSize(16).setBold());
 
         float[] columnWidths = {3, 2};
@@ -350,20 +352,21 @@ public class ExportService {
         document.add(table);
     }
 
-    private void exportPagosToPDF(Document document, int limit) {
-        List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit);
+    private void exportPagosToPDF(Document document, int limit, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
+        List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit, fechaInicio, fechaFin);
         document.add(new Paragraph("Pagos Recientes").setFontSize(16).setBold());
 
-        float[] columnWidths = {1, 2, 2, 2, 2, 1.5f, 2};
+        float[] columnWidths = {1, 2, 2, 2, 1.5f, 1.5f, 1.5f, 2};
         Table table = new Table(columnWidths);
 
-        addPDFTableHeader(table, new String[]{"ID", "Usuario", "Prestador", "Servicio", "Monto", "Estado", "Fecha"});
+        addPDFTableHeader(table, new String[]{"ID", "Usuario", "Prestador", "Servicio", "Método", "Monto", "Estado", "Fecha"});
         
         for (PagoRecienteDTO pago : pagos) {
             table.addCell(String.valueOf(pago.getId()));
             table.addCell(pago.getUsuario());
             table.addCell(pago.getPrestador());
             table.addCell(pago.getServicio());
+            table.addCell(pago.getMetodo());
             table.addCell(formatMoney(pago.getMonto()));
             table.addCell(pago.getEstado());
             table.addCell(pago.getFecha().format(FORMATTER));
@@ -476,3 +479,5 @@ public class ExportService {
         return String.format("$%,.2f", amount);
     }
 }
+
+
