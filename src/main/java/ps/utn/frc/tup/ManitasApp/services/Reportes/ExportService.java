@@ -38,7 +38,10 @@ public class ExportService {
                 exportKPIsToCSV(writer, request.getFechaInicio(), request.getFechaFin());
                 break;
             case "pagos":
-                exportPagosToCSV(writer, request.getLimit() != null ? request.getLimit() : 50, request.getFechaInicio(), request.getFechaFin());
+                exportPagosToCSV(writer,
+                        request.getLimit() != null ? request.getLimit() : 50,
+                        request.getFechaInicio(), request.getFechaFin(),
+                        request.getPrestador());
                 break;
             case "usuarios_reportados":
                 exportUsuariosReportadosToCSV(writer);
@@ -67,7 +70,10 @@ public class ExportService {
                 exportKPIsToExcel(sheet, workbook, request.getFechaInicio(), request.getFechaFin());
                 break;
             case "pagos":
-                exportPagosToExcel(sheet, workbook, request.getLimit() != null ? request.getLimit() : 50, request.getFechaInicio(), request.getFechaFin());
+                exportPagosToExcel(sheet, workbook,
+                        request.getLimit() != null ? request.getLimit() : 50,
+                        request.getFechaInicio(), request.getFechaFin(),
+                        request.getPrestador());
                 break;
             case "usuarios_reportados":
                 exportUsuariosReportadosToExcel(sheet, workbook);
@@ -103,7 +109,10 @@ public class ExportService {
                 exportKPIsToPDF(document, request.getFechaInicio(), request.getFechaFin());
                 break;
             case "pagos":
-                exportPagosToPDF(document, request.getLimit() != null ? request.getLimit() : 50, request.getFechaInicio(), request.getFechaFin());
+                exportPagosToPDF(document,
+                        request.getLimit() != null ? request.getLimit() : 50,
+                        request.getFechaInicio(), request.getFechaFin(),
+                        request.getPrestador());
                 break;
             case "usuarios_reportados":
                 exportUsuariosReportadosToPDF(document);
@@ -134,8 +143,14 @@ public class ExportService {
         writer.writeNext(new String[]{"Promedio Calificación", String.valueOf(kpis.getPromedioCalificacion())});
     }
 
-    private void exportPagosToCSV(CSVWriter writer, int limit, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
+    private void exportPagosToCSV(CSVWriter writer, int limit, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin, String prestador) {
         List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit, fechaInicio, fechaFin);
+        if (prestador != null && !prestador.isBlank()) {
+            final String f = prestador.trim().toLowerCase();
+            pagos = pagos.stream()
+                    .filter(p -> p.getPrestador() != null && p.getPrestador().toLowerCase().contains(f))
+                    .collect(java.util.stream.Collectors.toList());
+        }
         writer.writeNext(new String[]{"ID", "Usuario", "Prestador", "Servicio", "Método", "Monto", "Estado", "Fecha"});
         for (PagoRecienteDTO pago : pagos) {
             writer.writeNext(new String[]{
@@ -221,8 +236,14 @@ public class ExportService {
         sheet.autoSizeColumn(1);
     }
 
-    private void exportPagosToExcel(Sheet sheet, Workbook workbook, int limit, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
+    private void exportPagosToExcel(Sheet sheet, Workbook workbook, int limit, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin, String prestador) {
         List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit, fechaInicio, fechaFin);
+        if (prestador != null && !prestador.isBlank()) {
+            final String f = prestador.trim().toLowerCase();
+            pagos = pagos.stream()
+                    .filter(p -> p.getPrestador() != null && p.getPrestador().toLowerCase().contains(f))
+                    .collect(java.util.stream.Collectors.toList());
+        }
         CellStyle headerStyle = createHeaderStyle(workbook);
 
         Row headerRow = sheet.createRow(0);
@@ -352,8 +373,14 @@ public class ExportService {
         document.add(table);
     }
 
-    private void exportPagosToPDF(Document document, int limit, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin) {
+    private void exportPagosToPDF(Document document, int limit, java.time.LocalDateTime fechaInicio, java.time.LocalDateTime fechaFin, String prestador) {
         List<PagoRecienteDTO> pagos = reportesService.getPagosRecientes(limit, fechaInicio, fechaFin);
+        if (prestador != null && !prestador.isBlank()) {
+            final String f = prestador.trim().toLowerCase();
+            pagos = pagos.stream()
+                    .filter(p -> p.getPrestador() != null && p.getPrestador().toLowerCase().contains(f))
+                    .collect(java.util.stream.Collectors.toList());
+        }
         document.add(new Paragraph("Pagos Recientes").setFontSize(16).setBold());
 
         float[] columnWidths = {1, 2, 2, 2, 1.5f, 1.5f, 1.5f, 2};

@@ -29,6 +29,17 @@ import java.util.stream.Collectors;
 public class ReportesService {
 
     private final UserRepository userRepository;
+
+    private boolean excludeSeedOrMock(ps.utn.frc.tup.ManitasApp.models.Payment p) {
+        try {
+            if (p.getProcessingNotes() != null && "seed".equalsIgnoreCase(p.getProcessingNotes())) return true;
+            String email = p.getPayerEmail();
+            if (email != null && email.toLowerCase().endsWith("@mail.local")) return true;
+            String detail = p.getStatusDetail();
+            if (detail != null && detail.equalsIgnoreCase("status_detail")) return true;
+        } catch (Exception ignored) {}
+        return false;
+    }
     private final ProviderServiceRepository providerServiceRepository;
     private final RoleChangeRequestRepository roleChangeRequestRepository;
     private final PaymentRepository paymentRepository;
@@ -55,11 +66,13 @@ public class ReportesService {
         if (fechaInicio != null && fechaFin != null) {
             ingresosTotales = paymentRepository.findByStatusAndDateApprovedBetween("approved", fechaInicio, fechaFin)
                     .stream()
+                    .filter(p -> !excludeSeedOrMock(p))
                     .map(p -> p.getTransactionAmount() != null ? p.getTransactionAmount() : BigDecimal.ZERO)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         } else {
             ingresosTotales = paymentRepository.findByStatus("approved")
                     .stream()
+                    .filter(p -> !excludeSeedOrMock(p))
                     .map(p -> p.getTransactionAmount() != null ? p.getTransactionAmount() : BigDecimal.ZERO)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
@@ -101,13 +114,18 @@ public class ReportesService {
                                 // priorizar fecha aprobada, luego última actualización, luego creación
                                 "dateApproved", "dateLastUpdated", "dateCreated", "webhookReceivedAt"))
         );
-        
-        return page.getContent().stream()               .filter(p -> {
+
+        return page.getContent().stream()
+                // excluir registros de seed/mock
+                .filter(p -> !excludeSeedOrMock(p))
+                .filter(p -> {
             if (fechaInicio == null || fechaFin == null) return true;
             java.time.LocalDateTime f = p.getDateApproved() != null ? p.getDateApproved()
                     : (p.getDateLastUpdated() != null ? p.getDateLastUpdated()
                     : (p.getDateCreated() != null ? p.getDateCreated() : p.getWebhookReceivedAt()));
-            return f == null || (!f.isBefore(fechaInicio) && !f.isAfter(fechaFin));              })               .map(p -> {
+            return f == null || (!f.isBefore(fechaInicio) && !f.isAfter(fechaFin));
+        })
+                .map(p -> {
             // Resolver datos de servicio y prestador a partir de externalReference si tiene formato PS-{id}
             String servicioNombre = "N/D";
             String prestadorNombre = "N/D";

@@ -16,4 +16,6 @@ public class ExportRequestDTO {
     private LocalDateTime fechaInicio;
     private LocalDateTime fechaFin;
     private Integer limit;
+    // Filtro opcional para exportes de pagos: nombre completo de prestador o coincidencia parcial
+    private String prestador;
 }
