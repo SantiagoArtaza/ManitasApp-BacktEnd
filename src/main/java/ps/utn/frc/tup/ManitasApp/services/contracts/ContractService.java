@@ -211,6 +211,36 @@ public class ContractService {
                 .toList();
     }
 
+    /**
+     * Marca como COMPLETADO los contratos CONFIRMADO cuyo horario ya pas3.
+     * Regla: bookedDate < hoy, o bookedDate == hoy y endTime < ahora.
+     * Devuelve la cantidad de contratos actualizados.
+     */
+    @Transactional
+    public int autoCompleteOverdue() {
+        List<ServiceContractEntity> confirmed = contractRepository.findByStatusIgnoreCase("CONFIRMADO");
+        if (confirmed == null || confirmed.isEmpty()) return 0;
+        int updated = 0;
+        LocalDate today = LocalDate.now();
+        LocalTime now = LocalTime.now();
+        for (ServiceContractEntity c : confirmed) {
+            LocalDate d = c.getBookedDate();
+            LocalTime end = c.getEndTime();
+            boolean shouldComplete = false;
+            if (d != null) {
+                if (d.isBefore(today)) shouldComplete = true;
+                else if (d.isEqual(today) && end != null && end.isBefore(now)) shouldComplete = true;
+            }
+            if (shouldComplete) {
+                c.setStatus("COMPLETADO");
+                c.setCompletedAt(LocalDateTime.now());
+                contractRepository.save(c);
+                updated++;
+            }
+        }
+        return updated;
+    }
+
     @Transactional
     public ContractResponse advanceStatus(Long contractId) {
         ServiceContractEntity entity = contractRepository.findById(contractId)

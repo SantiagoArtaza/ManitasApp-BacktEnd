@@ -20,4 +20,7 @@ public interface ServiceContractRepository extends JpaRepository<ServiceContract
 
     List<ServiceContractEntity> findByProviderService_Provider_IdAndArchivedFalse(Integer providerId);
 
+    // Buscar por estado (para procesos de autocierre)
+    List<ServiceContractEntity> findByStatusIgnoreCase(String status);
+
 }

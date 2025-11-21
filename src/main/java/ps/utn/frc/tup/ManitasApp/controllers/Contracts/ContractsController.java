@@ -109,4 +109,11 @@ public class ContractsController {
         public Integer getCanceledById() { return canceledById; }
         public void setCanceledById(Integer canceledById) { this.canceledById = canceledById; }
     }
+
+    // Utilidad: completar automticamente contratos vencidos (CONFIRMADO cuyo horario ya pas3)
+    @PostMapping("/auto-complete-overdue")
+    public ResponseEntity<Integer> autoCompleteOverdue() {
+        int updated = contractService.autoCompleteOverdue();
+        return ResponseEntity.ok(updated);
+    }
 }
