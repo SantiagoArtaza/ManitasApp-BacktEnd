@@ -89,13 +89,7 @@ public class NotificationsService {
 
     @Transactional
     public void markAllAsRead(String username) {
-        var list = notificationRepository.findByUsernameOrderByCreatedAtDesc(username);
-        for (var n : list) {
-            if (!n.isRead()) {
-                n.setRead(true);
-            }
-        }
-        notificationRepository.saveAll(list);
+        notificationRepository.markAllAsReadByUsername(username);
         // Enviar conteo actualizado
         dispatch(username, "unreadCount", 0);
     }
@@ -131,5 +125,14 @@ public class NotificationsService {
         dispatch(username, "notification", saved);
         dispatch(username, "unreadCount", countUnread(username));
         return saved;
+    }
+
+    @Transactional
+    public void deleteNotification(String username, Long id) {
+        notificationRepository.findByIdAndUsername(id, username).ifPresent(notification -> {
+            notificationRepository.delete(notification);
+            // Actualizar contador después de borrar
+            dispatch(username, "unreadCount", countUnread(username));
+        });
     }
 }

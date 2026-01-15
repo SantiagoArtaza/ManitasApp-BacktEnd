@@ -45,5 +45,11 @@ public class NotificationsController {
         return ResponseEntity.ok().build();
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteNotification(@PathVariable Long id, @RequestParam String username) {
+        notificationsService.deleteNotification(username, id);
+        return ResponseEntity.ok().build();
+    }
+
     public record UnreadCountResponse(long count) {}
 }
