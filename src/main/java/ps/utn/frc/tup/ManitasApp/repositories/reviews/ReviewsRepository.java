@@ -12,12 +12,15 @@ import java.util.List;
 @Repository
 public interface ReviewsRepository extends JpaRepository<ReviewsEntity, Long> {
 
-    @Query("SELECT r FROM ReviewsEntity r WHERE r.provider.id = :providerId")
+    @Query("SELECT r FROM ReviewsEntity r LEFT JOIN FETCH r.provider LEFT JOIN FETCH r.reviewer LEFT JOIN FETCH r.service WHERE r.provider.id = :providerId")
     List<ReviewsEntity> findByProviderId(@Param("providerId") Long providerId);
 
 
-    @Query("SELECT r FROM ReviewsEntity r WHERE r.service.id = :serviceId")
+    @Query("SELECT r FROM ReviewsEntity r LEFT JOIN FETCH r.provider LEFT JOIN FETCH r.reviewer LEFT JOIN FETCH r.service WHERE r.service.id = :serviceId")
     List<ReviewsEntity> findByServiceId(@Param("serviceId") Long serviceId);
+    
+    @Query("SELECT r FROM ReviewsEntity r LEFT JOIN FETCH r.provider LEFT JOIN FETCH r.reviewer LEFT JOIN FETCH r.service")
+    List<ReviewsEntity> findAllWithDetails();
 
     @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)

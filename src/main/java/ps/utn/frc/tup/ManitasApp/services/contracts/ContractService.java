@@ -2,6 +2,7 @@ package ps.utn.frc.tup.ManitasApp.services.contracts;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -29,6 +30,7 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ContractService {
 
     private final ProviderServiceRepository providerServiceRepository;
@@ -44,7 +46,7 @@ public class ContractService {
         if (request.getBookedDate() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "bookedDate es obligatorio");
         }
-        System.out.println( request);
+        log.debug("Creating contracts for request: {}", request);
         ProviderServiceEntity service = providerServiceRepository.findById(request.getServiceId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Servicio no encontrado"));
 
@@ -126,9 +128,7 @@ public class ContractService {
                     .build());
         }
 
-        System.out.println( request);
-        System.out.println( request);
-        System.out.println( request);
+        log.info("Created {} contract(s) for service {}", responses.size(), request.getServiceId());
         // No cambiamos las disponibilidades semanales; la ocupación es por fecha específica
         return responses;
     }
