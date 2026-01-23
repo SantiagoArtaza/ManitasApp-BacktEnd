@@ -50,20 +50,30 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authRequest ->
                         authRequest
                                 // Endpoints públicos de autenticación
-                                .requestMatchers("/auth/login", "/auth/register").permitAll()
+                                .requestMatchers(
+                                        "/auth/login",
+                                        "/auth/register",
+                                        "/auth/verify-email",
+                                        "/auth/resend-verification",
+                                        "/auth/verify",
+                                        "/auth/forgot-password",
+                                        "/auth/reset-password",
+                                        "/auth/reset-password-form",
+                                        "/auth/check-email",
+                                        "/auth/check-username",
+                                        "/auth/is-verified/**"
+                                ).permitAll()
                                 // Endpoints de verificación de email
-                                .requestMatchers("/auth/verify-email", "/auth/resend-verification", "/auth/verify").permitAll()
                                 // Swagger UI
                                 .requestMatchers(SWAGGER_URLS).permitAll()
                                 // OPTIONS para CORS
                                 .requestMatchers(HttpMethod.OPTIONS).permitAll()
-                                .requestMatchers(HttpMethod.POST).permitAll()
-                                .requestMatchers(HttpMethod.GET).permitAll()
-                                .requestMatchers(HttpMethod.PUT).permitAll()
-                                .requestMatchers(HttpMethod.DELETE).permitAll()
-                                .requestMatchers(HttpMethod.PATCH).permitAll()
-                                // Todo lo demás requiere autenticación
-                                .anyRequest().authenticated()
+                                // Disponibilidades públicas (sin auth)
+                                .requestMatchers(HttpMethod.GET, "/api/v1/contracts/available").permitAll()
+                                // Contratos requieren autenticación
+                                .requestMatchers("/api/v1/contracts/**").authenticated()
+                                // Todo lo demás queda público por compatibilidad
+                                .anyRequest().permitAll()
                 )
                 .sessionManagement(sessionManager ->
                         sessionManager

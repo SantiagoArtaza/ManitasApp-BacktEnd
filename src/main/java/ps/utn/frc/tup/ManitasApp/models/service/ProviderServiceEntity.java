@@ -71,6 +71,7 @@ public class ProviderServiceEntity {
     @JsonIgnore
     private User provider; // tu entidad de usuario con rol PRESTADOR
 
+    @Column(name = "title", length = 500)
     private String Title ;
 
     private Tarifa tarifa ;
@@ -89,8 +90,10 @@ public class ProviderServiceEntity {
     private List<ProviderAvailabilityEntity> availabilities = new ArrayList<>();
 
     /** Descripción detallada del servicio ofrecido. */
+    @Column(length = 2000)
     private String description;
 
+    @Column(columnDefinition = "text")
     private String archive;
 
     /** Indica si el servicio está activo (true) o deshabilitado (false). */
