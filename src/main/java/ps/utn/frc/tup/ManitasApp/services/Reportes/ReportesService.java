@@ -78,7 +78,7 @@ public class ReportesService {
         }
         
         // Promedio real de calificaciones (reviews activas si hay flag, o todas)
-        List<ReviewsEntity> allReviews = reviewsRepository.findAll();
+        List<ReviewsEntity> allReviews = reviewsRepository.findAllWithDetails();
         BigDecimal promedioCalificacion = allReviews.isEmpty() ? BigDecimal.ZERO :
                 BigDecimal.valueOf(
                         allReviews.stream()
@@ -145,22 +145,7 @@ public class ReportesService {
             }
             if (psId != null) {
                 try {
-                    Long serviceId = psId;
-                    providerServiceRepository.findById(serviceId).ifPresent(service -> {
-                        // nombre del servicio
-                        String title = service.getTitle() != null ? service.getTitle() : null;
-                        String sub = service.getSubcategory() != null ? service.getSubcategory().getName() : null;
-                        String resolvedService = title != null ? title : (sub != null ? sub : "Servicio");
-                        
-                        // nombre del prestador
-                        String resolvedPrestador = service.getProvider() != null
-                                ? (service.getProvider().getFirstname() + " " + service.getProvider().getLastname()).trim()
-                                : "Prestador";
-                        
-                        // asignar a variables externas usando arreglo mutable
-                    });
-                    // Releer para asignar fuera del lambda (workaround simple)
-                    ProviderServiceEntity svc = providerServiceRepository.findById(serviceId).orElse(null);
+                    ProviderServiceEntity svc = providerServiceRepository.findById(psId).orElse(null);
                     if (svc != null) {
                         servicioNombre = (svc.getTitle() != null) ? svc.getTitle() :
                                 (svc.getSubcategory() != null ? svc.getSubcategory().getName() : "Servicio");
@@ -173,7 +158,7 @@ public class ReportesService {
                             }
                         }
                     }
-                } catch (NumberFormatException ignored) {}
+                } catch (Exception ignored) {}
             }
             
             LocalDateTime fecha = p.getDateApproved() != null ? p.getDateApproved()
@@ -244,12 +229,18 @@ public class ReportesService {
     public List<PrestadorTopDTO> getPrestadoresTop(int limit) {
         var prestadores = userRepository.findByRole(Role.PRESTADOR);
         
+        // Precarga de reviews para evitar N+1
+        List<ReviewsEntity> allReviews = reviewsRepository.findAllWithDetails();
+        
         return prestadores.stream()
                 .map(prestador -> {
                     long serviciosOfrecidos = providerServiceRepository.countByProviderId(prestador.getId());
                     
-                    // Promedio de calificación basado en reviews reales
-                    List<ReviewsEntity> reviews = reviewsRepository.findByProviderId(prestador.getId().longValue());
+                    // Promedio de calificación basado en reviews reales - filtrado en memoria
+                    List<ReviewsEntity> reviews = allReviews.stream()
+                            .filter(r -> r.getProvider() != null && r.getProvider().getId().equals(prestador.getId()))
+                            .collect(Collectors.toList());
+                    
                     BigDecimal calificacion = reviews.isEmpty() ? BigDecimal.ZERO :
                             BigDecimal.valueOf(
                                     reviews.stream()
@@ -266,7 +257,7 @@ public class ReportesService {
                     // Ingresos generados: sumar pagos aprobados para servicios del prestador si hay referencia PS-<id>
                     BigDecimal ingresos = BigDecimal.ZERO;
                     try {
-                        // Obtener servicios del prestador y mapear a referencias PS-<id>
+                        // Obtener servicios del prestador (ya optimizado con JOIN FETCH)
                         List<ProviderServiceEntity> servicios = providerServiceRepository.findByProviderId(prestador.getId());
                         for (ProviderServiceEntity svc : servicios) {
                             String ref = "PS-" + svc.getId();

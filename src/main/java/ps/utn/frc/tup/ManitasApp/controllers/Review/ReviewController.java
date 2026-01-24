@@ -2,6 +2,7 @@ package ps.utn.frc.tup.ManitasApp.controllers.Review;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +23,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/v1/reviews")
+@Slf4j
 public class ReviewController {
 
     private final UserRepository userRepository;
@@ -32,8 +34,8 @@ public class ReviewController {
 
     @jakarta.annotation.PostConstruct
     void check() {
-        System.out.println(">>> userRepository bean = " + userRepository);
-        System.out.println(">>> reviewsRepository bean = " + reviewsRepository);
+        log.debug("Repositories initialized - userRepository: {}, reviewsRepository: {}", 
+                userRepository != null, reviewsRepository != null);
     }
 
     @PutMapping
@@ -96,8 +98,7 @@ public class ReviewController {
                 .stream()
                 .filter(ReviewsEntity::getActive)  // opcional: solo activas
                 .toList();
-        System.out.println(">>> reviewsRepository = " + reviewsRepository);
-        System.out.println(">>> reviewsRepository = " + reviews);
+        log.debug("Retrieved {} active reviews", reviews.size());
         return ResponseEntity.ok(reviews);
     }
 
@@ -107,7 +108,7 @@ public class ReviewController {
         List<ReviewDto> reviews = reviewsService.findReviewByProviderId(providerId)
                 .stream()// opcional: solo activas
                 .toList();
-        System.out.println(">>> reviewsRepository = " + reviews);
+        log.debug("Retrieved {} reviews for provider {}", reviews.size(), providerId);
         return ResponseEntity.ok(reviews);
 
 
@@ -118,7 +119,7 @@ public class ReviewController {
         List<ReviewDto> reviews = reviewsService.findReviewByServiceId(serviceId)
                 .stream()// opcional: solo activas
                 .toList();
-        System.out.println(">>> reviewsRepository = " + reviews);
+        log.debug("Retrieved {} reviews for service {}", reviews.size(), serviceId);
         return ResponseEntity.ok(reviews);
 
 

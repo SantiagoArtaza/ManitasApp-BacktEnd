@@ -2,6 +2,7 @@ package ps.utn.frc.tup.ManitasApp.services.User;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import ps.utn.frc.tup.ManitasApp.dtos.User.request.UserRequest;
@@ -19,6 +20,7 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -41,8 +43,7 @@ public class UserService {
                 .build();
 
         userRepository.updateUser(user.getId(),user.getUsername(),user.getFirstname(),user.getLastname(),user.getEmail(), user.getTel(),user.getDni(), user.getPhoto(),user.getRole(),(userRequest.isEnabled()));
-        System.out.println(user.isEnabled());
-        System.out.println(userRequest.isEnabled());
+        log.debug("User enabled status: {} -> {}", user.isEnabled(), userRequest.isEnabled());
         return new UserResponse("El usuario se registró satisfactoriamente");
     }
 
@@ -257,7 +258,7 @@ public class UserService {
         if (userOpt.isEmpty()) return false;
 
         User user = userOpt.get();
-        System.out.println(user);
+        log.info("Soft deleting user: {}", user.getUsername());
         user.setDelete(true);
         userRepository.save(user);
 
