@@ -2,6 +2,7 @@ package ps.utn.frc.tup.ManitasApp.repositories.userService.Implement;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ps.utn.frc.tup.ManitasApp.dtos.UserServices.UserServicesDTO;
 import ps.utn.frc.tup.ManitasApp.models.service.ProviderServiceEntity;
 import ps.utn.frc.tup.ManitasApp.repositories.userService.UserServiceRepository;
@@ -16,6 +17,7 @@ public class UserServiceNewimpl {
     private final UserServiceRepository userServiceRepository;
 
 
+    @Transactional(readOnly = true)
     public UserServicesDTO getById(Long id) {
         // Busca el servicio por ID
         ProviderServiceEntity entity = userServiceRepository.findById(id)
@@ -40,6 +42,7 @@ public class UserServiceNewimpl {
         return dto;
     }
 
+    @Transactional(readOnly = true)
     public List<UserServicesDTO> getServicesUsers() {
 
 
@@ -75,6 +78,7 @@ public class UserServiceNewimpl {
         return null;
     }
 
+    @Transactional(readOnly = true)
     public List<UserServicesDTO> getServicesUsersbySubcategory(Long subcategory) {
         List<ProviderServiceEntity> listUserServices = userServiceRepository.findBySubcategoryId(subcategory);
 

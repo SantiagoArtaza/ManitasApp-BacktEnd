@@ -85,7 +85,7 @@ public class ProviderServiceEntity {
     @JsonIgnore
     private Location location;
 
-    @OneToMany(mappedBy = "providerService", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "providerService", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JsonIgnore
     private List<ProviderAvailabilityEntity> availabilities = new ArrayList<>();
 

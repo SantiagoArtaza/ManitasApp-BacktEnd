@@ -25,11 +25,11 @@ public class ServiceContractEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @ManyToOne(optional = false)
     @JoinColumn(name = "provider_service_id")
     private ProviderServiceEntity providerService;
 
-    @ManyToOne(optional = true, fetch = FetchType.LAZY)
+    @ManyToOne(optional = true)
     @JoinColumn(name = "customer_id")
     private User customer;
 
@@ -56,7 +56,7 @@ public class ServiceContractEntity {
     private LocalDateTime canceledAt;
 
     /** Usuario que realizó la cancelación (opcional) */
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "canceled_by_user_id")
     private User canceledBy;
 
@@ -67,7 +67,7 @@ public class ServiceContractEntity {
     private LocalDateTime completedAt;
 
     /** Usuario que marcó como completado (opcional) */
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "completed_by_user_id")
     private User completedBy;
 }

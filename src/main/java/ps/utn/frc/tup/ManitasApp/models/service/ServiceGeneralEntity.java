@@ -56,6 +56,6 @@ public class ServiceGeneralEntity {
      * <p>Relación bidireccional con {@link ServiceSubcategoryEntity}
      * mapeada por el campo {@code generalService} en la entidad hija.</p>
      */
-    @OneToMany(mappedBy = "generalService", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "generalService", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<ServiceSubcategoryEntity> subservices;
 }

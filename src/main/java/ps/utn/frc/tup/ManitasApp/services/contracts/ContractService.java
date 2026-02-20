@@ -1,6 +1,6 @@
 package ps.utn.frc.tup.ManitasApp.services.contracts;
 
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -75,9 +75,10 @@ public class ContractService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha seleccionada no corresponde al día de la disponibilidad elegida");
             }
 
-            // Verificar conflictos de horario en la misma fecha
-            boolean overlaps = contractsSameDay.stream().anyMatch(c ->
-                    timeOverlaps(match.getStartTime(), match.getEndTime(), c.getStartTime(), c.getEndTime())
+            // Verificar conflictos de horario en la misma fecha (solo contratos activos, no cancelados)
+            boolean overlaps = contractsSameDay.stream()
+                    .filter(c -> !"CANCELADO".equalsIgnoreCase(c.getStatus()))
+                    .anyMatch(c -> timeOverlaps(match.getStartTime(), match.getEndTime(), c.getStartTime(), c.getEndTime())
             );
             if (overlaps) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Ese horario ya está reservado para la fecha seleccionada");
@@ -133,6 +134,7 @@ public class ContractService {
         return responses;
     }
 
+    @Transactional(readOnly = true)
     public List<ContractResponse> getAllContractsByCustomer(Long customerId) {
         List<ServiceContractEntity> contracts = contractRepository.findByCustomerId(Math.toIntExact(customerId));
 
@@ -175,6 +177,7 @@ public class ContractService {
         ).toList();
     }
 
+    @Transactional(readOnly = true)
     public List<ContractResponse> getAllContractsByProvider(Integer providerId) {
         List<ServiceContractEntity> contracts = contractRepository.findByProviderService_Provider_IdAndArchivedFalse(providerId);
         return contracts.stream()
@@ -281,12 +284,24 @@ public class ContractService {
 
     private final NotificationsService notificationsService;
 
+    @Transactional
     public ContractResponse cancelContract(Long contractId, String reason, Integer canceledById) {
         if (reason == null || reason.trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El motivo de cancelación es obligatorio");
         }
         ServiceContractEntity entity = contractRepository.findById(contractId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contrato no encontrado"));
+
+        // Validar que la cancelación sea al menos 2 días antes de la fecha reservada
+        if (entity.getBookedDate() != null) {
+            LocalDate today = LocalDate.now();
+            LocalDate bookedDate = entity.getBookedDate();
+            long daysUntilService = java.time.temporal.ChronoUnit.DAYS.between(today, bookedDate);
+            if (daysUntilService < 2) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, 
+                    "No se puede cancelar con menos de 2 días de anticipación. Faltan " + daysUntilService + " día(s).");
+            }
+        }
 
         if (!"CANCELADO".equalsIgnoreCase(entity.getStatus())) {
             entity.setStatus("CANCELADO");
@@ -297,6 +312,12 @@ public class ContractService {
             userRepository.findById(canceledById).ifPresent(entity::setCanceledBy);
         }
         entity = contractRepository.save(entity);
+
+        // Liberar el horario cancelado eliminando el registro del contrato para que quede disponible nuevamente
+        // No eliminamos el contrato porque necesitamos el historial, pero el horario queda libre
+        // porque al consultar disponibilidad se filtran contratos CANCELADOS
+        log.info("Contrato {} cancelado. El horario {} - {} del día {} queda disponible nuevamente.",
+                contractId, entity.getStartTime(), entity.getEndTime(), entity.getBookedDate());
 
         // Notificaciones por cancelación
         try {
@@ -362,6 +383,7 @@ public class ContractService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
     public List<AvailableSlotResponse> getAvailableSlots(Long serviceId, LocalDate date) {
         ProviderServiceEntity service = providerServiceRepository.findById(serviceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Servicio no encontrado"));
@@ -377,8 +399,10 @@ public class ContractService {
 
         List<AvailableSlotResponse> result = new ArrayList<>();
         for (ProviderAvailabilityEntity a : dayAvailabilities) {
-            boolean taken = contractsSameDay.stream().anyMatch(c ->
-                    timeOverlaps(a.getStartTime(), a.getEndTime(), c.getStartTime(), c.getEndTime())
+            // Solo considerar contratos activos (no cancelados) para verificar disponibilidad
+            boolean taken = contractsSameDay.stream()
+                    .filter(c -> !"CANCELADO".equalsIgnoreCase(c.getStatus()))
+                    .anyMatch(c -> timeOverlaps(a.getStartTime(), a.getEndTime(), c.getStartTime(), c.getEndTime())
             );
             if (!taken) {
                 result.add(AvailableSlotResponse.builder()
@@ -475,10 +499,11 @@ public class ContractService {
         List<ServiceContractEntity> all = contractRepository.findByCustomerId(customerId);
         List<ServiceContractEntity> toArchive = all.stream()
                 .filter(c -> c.getArchived() == null || !c.getArchived())
-                .filter(c -> "COMPLETADO".equalsIgnoreCase(c.getStatus()))
+                .filter(c -> "COMPLETADO".equalsIgnoreCase(c.getStatus()) || "CANCELADO".equalsIgnoreCase(c.getStatus()))
                 .toList();
         toArchive.forEach(c -> c.setArchived(true));
         contractRepository.saveAll(toArchive);
+        log.info("Archivados {} contratos para el cliente {}", toArchive.size(), customerId);
         return toArchive.size();
     }
 
@@ -498,6 +523,7 @@ public class ContractService {
         };
     }
 
+    @Transactional(readOnly = true)
     public Optional<ServiceContractEntity> getById(Long contractId) {
         return contractRepository.findById(contractId);
     }

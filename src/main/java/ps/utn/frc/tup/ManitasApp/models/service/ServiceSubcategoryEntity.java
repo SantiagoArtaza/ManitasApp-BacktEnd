@@ -63,7 +63,7 @@ public class ServiceSubcategoryEntity {
     private ServiceGeneralEntity generalService;
 
     /** Lista de servicios ofrecidos por prestadores que pertenecen a esta subcategoría.*/
-    @OneToMany(mappedBy = "subcategory")
+    @OneToMany(mappedBy = "subcategory", fetch = FetchType.EAGER)
     private List<ProviderServiceEntity> providers;
 
 }
